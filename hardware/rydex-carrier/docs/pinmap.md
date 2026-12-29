@@ -1,0 +1,79 @@
+# RydeX Carrier PCB — Complete Verified Pin Map
+
+All pin numbers below match the downloaded KiCad symbols in `hardware/rydex-carrier/elec/lib/rydex.kicad_sym`.
+
+---
+
+## 1. `ESP32-C3-MINI-1-N4` (U1 — `C2838502`)
+
+Strapping pins (`IO2`, `IO8`, `IO9`) are intentionally kept pulled HIGH at boot (`I2C_SDA`, `I2C_SCL`, `BOOT_BTN`) so external pull-downs on power control lines never cause boot-mode glitches.
+
+| Module Pin | ESP32-C3 Signal | RydeX Net Name | Direction / Passive | Function |
+| :---: | :--- | :--- | :--- | :--- |
+| **1, 2, 11, 14, 36–53** | `GND` | `GND` | Power | Ground + exposed thermal pad |
+| **3** | `3V3` | `+3V3` | Power | `100 nF` + `10 µF` decoupling close to pin |
+| **8** | `EN` | `ESP_EN` | Input (`10k` PU + `1 µF` to GND) | Power-on reset RC + reset switch |
+| **5** | `IO2` *(Strapping)* | `I2C_SDA` | Bidir (`4.7k` PU to `+3V3`) | Shared 400 kHz sensor/expander I2C SDA |
+| **22** | `IO8` *(Strapping)* | `I2C_SCL` | Output (`4.7k` PU to `+3V3`) | Shared 400 kHz sensor/expander I2C SCL |
+| **23** | `IO9` *(Strapping)* | `ESP_BOOT` | Input (`10k` PU + Tactile to GND) | USB DFU / boot button |
+| **12** | `IO0` (`ADC1_0`) | `IGN_12V_ADC` | Analog In (`28.7k / 5.49k + 100nF`) | Switched `+12V` ignition sense |
+| **13** | `IO1` (`ADC1_1`) | `VBAT_ADC` | Analog In (`2.32k / 2.26k + 100nF`) | 1S LiPo backup voltage monitor |
+| **6** | `IO3` | `RADXA_5V_EN` | Output (`100k` PD to GND) | Enables `TPS22965` (`U_SW`) 5V to Radxa |
+| **18** | `IO4` | `BUZZER_PWM` | Output (`10k` PD + NPN/FET) | Turn chimes, TPMS warning, Crash-SOS |
+| **19** | `IO5` | `BL_PWM` | Output (`10k` PD) | `20 kHz` PWM to `TPS61165` CTRL pin |
+| **20** | `IO6` | `SHUTDOWN_REQ` | Output (`10k` PD) | Signals Radxa GPIO to run `poweroff` |
+| **21** | `IO7` | `SYS_ALIVE` | Input (`10k` PD) | Driven HIGH by Radxa while Linux is up |
+| **16** | `IO10` | `EXP_INT` | Input (`10k` PU) | Interrupt from I2C I/O expander / IMU |
+| **26** | `IO18` | `USB_DN` | USB (`USBLC6-2SC6`) | Native USB-C `D-` (bench flashing/logs) |
+| **27** | `IO19` | `USB_DP` | USB (`USBLC6-2SC6`) | Native USB-C `D+` (bench flashing/logs) |
+| **30** | `RXD0` | `SUP_UART_RX` | Input | From Radxa Zero 3W `UART_TX` (Pin 8/11) |
+| **31** | `TXD0` | `SUP_UART_TX` | Output | To Radxa Zero 3W `UART_RX` (Pin 10/13) |
+
+---
+
+## 2. `TFP401APZPR` (U2 — `C962083`) ↔ `DWIN LI80480C050HA9098` (40-pin FPC)
+
+Configured for **1-pixel/clock (`PIXS` = LOW)**, **24-bit RGB888**, **falling/rising `ODCK` (`OCK_INV`)** per `ST7262` timing.
+
+### Configuration Straps on `TFP401APZPR`
+* **Pin 1 (`DFO`):** `GND` (DE timing / normal output)
+* **Pin 2 (`~PD`):** `+3V3` via `10k` (or `BL_PWM`/expander enable so bridge sleeps when parked)
+* **Pin 3 (`ST`):** `+3V3` (High output drive strength)
+* **Pin 4 (`PIXS`):** `GND` (1 pixel per clock on `QE[23:0]`, `QO` unused)
+* **Pin 7 (`~STAG`):** `+3V3` (non-staggered outputs)
+* **Pin 9 (`~PDO`):** `+3V3` (outputs enabled)
+* **Pin 100 (`OCK_INV`):** `GND` or `+3V3` via selectable `0 Ω` jumper (check `ST7262` PCLK edge polarity during bring-up)
+* **Pin 96 (`EXT_RES`):** `510 Ω 1%` to `AVDD` (per TI TFP401A datasheet)
+* **Pin 8 (`SCDT`):** Sync Detect → I2C expander / `ESP32-C3` (keeps backlight off until valid HDMI clock is locked!)
+
+### 24-bit RGB Mapping (`QE[23:0]` → 40-Pin 0.5 mm FPC)
+
+| `TFP401APZPR` Pin(s) | Signal | FPC Pin(s) | Panel Function |
+| :--- | :--- | :---: | :--- |
+| `LED_K` (TPS61165 SW/FB) | `LED_K` | **1** | Backlight Cathode |
+| `LED_A` (TPS61165 VOUT 12V) | `LED_A` | **2** | Backlight Anode (`12V @ 100mA`) |
+| `GND` | `GND` | **3, 29, 36** | Ground |
+| `+3V3` | `VDD` | **4** | LCD Digital Logic Power (`3.3V`) |
+| **30–37** (`QE16..QE23`) | `R0..R7` | **5–12** | 8-bit Red data |
+| **20–27** (`QE8..QE15`) | `G0..G7` | **13–20** | 8-bit Green data |
+| **10–17** (`QE0..QE7`) | `B0..B7` | **21–28** | 8-bit Blue data |
+| **44** (`ODCK`) | `DCLK` | **30** | Pixel Clock (via `22 Ω` series resistor) |
+| `+3V3` (via `10k` PU) | `DISP` | **31** | Display On/Off |
+| **48** (`HSYNC`) | `HSYNC` | **32** | Horizontal Sync |
+| **47** (`VSYNC`) | `VSYNC` | **33** | Vertical Sync |
+| **46** (`DE`) | `DE` | **34** | Data Enable |
+| `NC` | `NC` | **35, 37–40** | Unused (Non-touch panel) |
+
+---
+
+## 3. Shared 400 kHz I2C Bus (`IO2` SDA / `IO8` SCL)
+
+| Device | LCSC ID | Purpose | Notes |
+| :--- | :--- | :--- | :--- |
+| **Bosch `BMI270`** | `C2836813` | 6-axis IMU | Lean angle, crash detection, park tamper |
+| **MEMSIC `MMC5603NJ`** | `C404328` | 3-axis Magnetometer | Compass heading at stops |
+| **Bosch `BME280`** | `C92489` | Barometer / Temp | Climb gradient % & altitude |
+| **Vishay `VEML7700-TT`** | `C1850416` | Ambient Light Sensor | Auto day/night backlight lux |
+| **I2C GPIO Expander** (`TCA9534` / `PCF8574`) | — | Digital I/O | 4× Thumb-Pod buttons, `TFP401_SCDT`, `AUX_FOG_EN` |
+
+*(Note: `AT24C02` (`C688857`) sits on the dedicated HDMI DDC I2C lines (`SCL`/`SDA` to Radxa Micro-HDMI) pre-programmed with `800×480@60Hz` EDID so Radxa outputs exact panel timing automatically.)*

@@ -44,3 +44,12 @@
 * **Installed `platformio 6.2.0` (`pio`)** alongside `atopile 0.2.69` (`ato`) in user-space (`/home/loukik/.local/bin`).
 * **Pushed repository to GitHub (`git@github.com:sailoukik/RydeX.git`)** using SHA-256 object format.
 * **Next up:** Scaffold Stage 1 `atopile` hardware project in `hardware/` and verify `ato build`.
+
+---
+
+### 2026-12-29 — Zero-Cost Design & Simulation Buildout
+* **Downloaded Verified KiCad Library (`easyeda2kicad`):** Pulled symbols, footprints, and 3D `.step` models into `hardware/rydex-carrier/elec/lib/` for `ESP32-C3-MINI-1-N4` (`C2838502`), `TFP401APZPR` (`C962083`), `TPS22965DSGR` (`C122837`), `USBLC6-2SC6` (`C2827654`), `AT24C02` (`C688857`), `BMI270` (`C2836813`), `MMC5603NJ` (`C404328`), `BME280` (`C92489`), and `VEML7700-TT` (`C1850416`).
+* **Locked Verified PCB Pin Map:** Created `hardware/rydex-carrier/docs/pinmap.md` (strapping-safe `ESP32-C3` pinout + `TFP401APZPR` 24-bit `RGB888` ↔ 40-pin FPC mapping).
+* **Created & Tested `800×480` RydeX Linux HUD Simulator (`firmware/sbc-linux/rydex_sim.py`):** Interactive PySide6 desktop simulator matching the `LI80480C050HA9098` screen resolution with Map, Live XPulse Telemetry, Rally Roadbook, Day/Night themes, TPMS alert, Incoming Call popup, and Key-OFF LiPo countdown.
+* **Created Parametric 3D Enclosures (`enclosure/`):** Added OpenSCAD models `rydex_housing.scad` and `thumb_pod.scad`.
+* **Built `ESP32-C3` Supervisor Firmware (`firmware/supervisor-esp32c3/`):** PlatformIO project implementing the Ignition/LiPo safe-shutdown FSM, `20 kHz` backlight PWM, and 4 Hz UART telemetry stream.

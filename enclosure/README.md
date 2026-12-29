@@ -5,6 +5,10 @@
 * **Gaskets & Vibration Bushings:** **TPU 95A** (or 2 mm silicone O-ring cord in a machined/printed groove).
 * **Color Palette:** Matte Charcoal/Black body + **Industrial Grey** front bezel + Rally Red/Orange thumb-pod button caps.
 
+## Parametric CAD Files (OpenSCAD)
+* [rydex_housing.scad](rydex_housing.scad) — 5.0" `LI80480C050HA9098` main shell, 35 mm deep sun hood, AMPS `30×38 mm` M4 mount pattern, and top GNSS ceramic patch pocket.
+* [thumb_pod.scad](thumb_pod.scad) — 22.2 mm left-grip split handlebar clamp with 4 IP67 tactile switch wells.
+
 ## Mechanical Subassemblies
 1. **Main Dash Unit (~140 × 92 mm class for 5.0" IPS):**
    * **35 mm Deep Integrated Sun Hood:** Top and angled side visors to block overhead afternoon sun.
