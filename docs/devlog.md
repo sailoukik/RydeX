@@ -1,0 +1,18 @@
+# Development Log (Devlog)
+
+---
+
+### 2026-12-29 — Stage 0: Project Kickoff & Architecture Lock
+* **Named the project `RydeX`** (*Ride + Exploration*) for the **2026 Hero XPulse 200 4V (Industrial Grey)**.
+* **Evaluated XPulse 200 4V cockpit & stock USB:**
+  * Confirmed stock USB port behind the instrument cluster is **5V / 1A (5W)**.
+  * Evaluated 4.3" vs 5.0" 1000-nit IPS displays: a 5.0" 800×480 1000-nit panel plus ESP32-S3 + GPS exceeds 1A at full afternoon brightness.
+  * **Decision:** Selected **5.0" 800×480 1000-nit IPS** powered by an **ignition-switched 12V rail** via an onboard automotive 12V→5V 3A buck + TVS surge protection + `BQ24075` LiPo backup.
+* **Defined Android & Phone Integration Strategy:**
+  * Native **BLE HID Media Keys** for Spotify/YT Music.
+  * Lightweight **Android Companion App** (`NotificationListenerService` + `TelecomManager`) for Google Maps turn-by-turn banners and incoming call ID/accept/reject.
+  * **Offline OSM color tiles + Google Takeout Saved Places** on microSD for zero-signal trail navigation.
+* **Initialized Git repository** in `/home/loukik/Projects/RydeX` with complete Stage 0 documentation.
+* **Next up:**
+  1. Finalize exact 5.0" 1000-nit panel datasheet (verify 40-pin FPC pinout & LED backlight voltage/current).
+  2. Pick final KiCad / atopile workflow and capture Stage 1 schematic.
