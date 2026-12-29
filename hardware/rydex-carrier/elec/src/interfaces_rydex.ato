@@ -1,0 +1,30 @@
+import UART from "generics/interfaces.ato"
+
+interface HDMI_TMDS:
+    signal d0_p
+    signal d0_n
+    signal d1_p
+    signal d1_n
+    signal d2_p
+    signal d2_n
+    signal clk_p
+    signal clk_n
+    signal hpd
+    signal scl
+    signal sda
+    signal gnd
+
+# Control and UART telemetry lines between ESP32-C3 supervisor and Radxa Zero 3W.
+interface SupervisorHandshake:
+    signal radxa_5v_en
+    signal shutdown_req
+    signal sys_alive
+    uart = new UART
+
+# 4-button waterproof left-grip handlebar remote signals.
+interface ThumbPod4Btn:
+    signal btn_up
+    signal btn_down
+    signal btn_action
+    signal btn_back
+    signal gnd

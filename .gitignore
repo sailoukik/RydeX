@@ -7,6 +7,10 @@
 _autosave-*
 fp-info-cache
 *.lck
+*.kicad_prl
+.ato/
+**/build/
+**/.ato/
 
 # Firmware / ESP-IDF / PlatformIO
 .pio/

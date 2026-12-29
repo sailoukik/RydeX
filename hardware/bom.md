@@ -1,22 +1,20 @@
-# Bill of Materials (Core Architecture — Stage 0 Target)
+# Bill of Materials (Stage 1 Target — `Radxa Zero 3W` Carrier PCB)
 
-> **Status:** **Display LOCKED** (`LI80480C050HA9098`, 900 nits non-touch). Compute controller is pending final confirmation between ESP32-S3 (offline OSM color map + GMaps turn banner) vs Linux SBC (if full Android Auto / Google Maps mirroring is required).
+> **Status:** Display (`LI80480C050HA9098`) and Brain (`Radxa Zero 3W` + `ESP32-C3`) **LOCKED**. Exact passives and LCSC part numbers (`Cxxxxx`) are assigned during Stage 1 `atopile`/KiCad capture.
 
 | Category | Component / MPN | Package / Form | Purpose | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| **MCU** | **ESP32-S3-WROOM-1-N16R8** *(Pending Path A vs B check)* | Module (16MB/8MB PSRAM) | Main controller, LVGL RGB DMA, BLE 5.0, Wi-Fi | Respect GPIO 33–37 Octal PSRAM lockouts |
-| **Display [LOCKED]** | **DWIN `LI80480C050HA9098`** (SKU `PRT-ULB-015`, Non-Touch) — 5.0" 800×480 900-nit IPS TFT (`ST7262`) | 40-pin 0.5 mm FPC (Parallel RGB) | Sunlight-readable primary display (**~₹2,000 incl. GST** on Partsly.in / Hubtronics.in / IndiaMART) | **LOCKED.** Non-touch (rain/glove-proof); Backlight: **12.0 V @ 100 mA** (~1.2 W, 20 LEDs); verify exact physical sheet on arrival |
-| **Backlight Boost** | **TI TPS61165** | WSON-6 / SOT-23-6 | Constant-current LED boost (`5V → 12V @ 100 mA`) + PWM dimming | Set $R_{SET} = 2.0\,\Omega$ for 100 mA (`0.2V / I_LED`) — verify exact `I_f` on received panel |
-| **12V→5V Buck** | **TI LMR33630** (or TPS54302) | HSOIC-8 / SOT-23-6 | Automotive 36V-rated 5V 3A regulator | Fed via 3A fuse + reverse FET + `SMBJ24A` TVS |
-| **Power-Path PMIC** | **TI BQ24075** | QFN-16 | Seamless 5V/USB ↔ LiPo power-path + charging | Capped charge current (~300–500 mA) |
-| **3.3V Buck** | **MPS MP2162** | QFN-8 / SOT-583 | High-efficiency 3.3V 2A logic rail | Powers ESP32-S3, GNSS, sensors, SD |
-| **Backup Battery** | **1S 3.7V 1800–2000 mAh LiPo** (w/ NTC + protection) | Pouch w/ JST-PH | Keeps RydeX alive at key-off stops | Thermal adhesive away from TPS61165/buck |
-| **GNSS** | **u-blox MAX-M10S** + top ceramic patch (or Matek M10 module) | Module + external/top patch | Fast multi-constellation GPS/Galileo/BeiDou | Keep antenna top-facing away from LCD EMI |
-| **6-Axis IMU** | **Bosch BMI270** (or ST LSM6DS3TR-C) | LGA-14 | Park/wake motion, lean angle, crash detection | Shared 400 kHz I2C bus |
-| **Magnetometer** | **MEMSIC MMC5603NJ** (or QMC5883L) | WLCSP / QFN | True heading when stopped at signals | Keep away from high-current buck inductors |
-| **Barometer** | **Bosch BME280** | LGA-8 | Elevation gain, trail gradient %, ambient temp | Shared I2C bus |
-| **Light Sensor** | **Vishay VEML7700** | SMD-4 | Ambient lux reading for auto-dimming | Windowed on front bezel / sun hood |
-| **Storage** | **Locking / Hinged microSD Socket** | SMD | Offline OSM color tiles, GPX, KML Saved Pins | Hinged or lockable to resist trail vibration |
-| **I/O Expander** | **TI TCA9534** (optional/likely) | TSSOP-16 / QFN | Frees ESP32 GPIOs for LCD DISP/RST, aux trigger | Shared I2C bus |
-| **Bench USB-C** | **16-pin USB-C Receptacle** + 5.1k CC resistors + ESD (`USBLC6-2SC6`) | SMD | Firmware flashing & bench testing | Connects to ESP32-S3 native USB (`GPIO 19/20`) |
-| **Protection & Audio** | `SMBJ24A` TVS, `USBLC6-2SC6` ESD, Piezo Buzzer + NPN driver | SMD | Automotive surge + ESD on buttons/USB + alerts | Turn chimes & Crash-SOS countdown |
+| **Main SBC [LOCKED]** | **Radxa Zero 3W (2 GB or 4 GB RAM)** | `65×30 mm` SBC (40-pin + Micro-HDMI + CSI) | Offline Linux maps (`Organic Maps`/`Navit`), 1080p dashcam, helmet BT audio | In stock in India (~₹3,700–₹5,060 on Hubtronics/Evelta) |
+| **HDMI→RGB [LOCKED]** | **TI `TFP401APZP`** | HTQFP-100 (PowerPAD) | Converts Radxa HDMI (`800×480@60`) to 24-bit RGB | Must solder bottom thermal pad to GND via array |
+| **Supervisor MCU [LOCKED]** | **Espressif `ESP32-C3-MINI-1-N4`** | SMD Module | 12V ignition FSM, safe Linux shutdown, backlight PWM, thumb pod, park-sentry | 4 MB flash, tiny footprint, native USB-serial |
+| **Display [LOCKED]** | **DWIN `LI80480C050HA9098`** (`PRT-ULB-015`, Non-Touch) | 40-pin 0.5 mm FPC | 5.0" `800×480` **900-nit** IPS TFT (`ST7262`) | **~₹2,000 incl. GST** (Partsly/Hubtronics/IndiaMART); Backlight `12V @ 100mA` |
+| **Backlight Boost** | **TI `TPS61165`** | WSON-6 / SOT-23-6 | Constant-current LED boost (`5V → 12V @ 100 mA`) | $R_{SET} = 2.0\,\Omega$, `20 kHz` PWM from `ESP32-C3` |
+| **12V→5V Buck** | **TI `LMR33630`** | HSOIC-8 | Automotive 36V-rated `5V @ 3A` step-down | Fed via 3A fuse + reverse FET + `SMBJ24A` TVS |
+| **Power-Path PMIC** | **TI `BQ24075`** | QFN-16 | Seamless 5V ↔ 1S LiPo power-path + charging | Keeps Radxa alive during short stops & safe shutdown |
+| **SBC Power Gate** | **TI `TPS22965`** (or `AP22811` / P-MOSFET) | WSON-8 / SOT-23 | Cuts Radxa 5V rail completely after `poweroff` | Controlled by `ESP32-C3` (`RADXA_5V_EN`) |
+| **3.3V Buck** | **MPS `MP2162`** | QFN-8 | High-efficiency `3.3V @ 2A` rail | Powers `TFP401A`, `ESP32-C3`, GNSS, sensors |
+| **Backup Battery** | **1S 3.7V 2000 mAh LiPo** (w/ NTC + PCM) | Pouch w/ JST-PH | Powers safe Linux shutdown + short stops | Isolated away from buck inductors |
+| **GNSS** | **u-blox `MAX-M10S`** + top ceramic patch | Module / SMD + `u.FL` | Multi-constellation 5–10 Hz GPS/Galileo/BeiDou | Top patch on sun-hood roof away from HDMI EMI |
+| **Sensors** | `BMI270` (IMU), `MMC5603NJ` (Mag), `BME280` (Baro), `VEML7700` (Lux) | SMD (I2C) | Lean/crash detect, stationary heading, elevation, auto-dimming | Shared 400 kHz I2C bus |
+| **Dashcam (Optional)** | **22-pin FPC CSI Camera** (e.g., IMX219 / OV5647) | Module | 1080p loop dashcam + crash-lock clips | Plugs directly into Radxa Zero 3W CSI port |
+| **Storage & I/O** | MicroSD (Radxa OS + India maps), Piezo buzzer, 4-pin thumb-pod header | SMD + JST-GH | Offline India vector maps + dashcam video + alerts | All wire harnesses must use locking connectors |

@@ -33,5 +33,14 @@
 ### 2026-12-29 — Display Locked (`LI80480C050HA9098`) & Compute Path Decision
 * **Locked Display:** **DWIN `LI80480C050HA9098`** (5.0" 800×480 900-nit non-touch IPS, 40-pin 0.5 mm RGB FPC).
 * **Clarified Google Maps Constraint Before Stage 1 PCB:**
-  * Documented **Path A (ESP32-S3: full-color OSM map + Google Takeout pins + GMaps turn-by-turn banner)** vs **Path B (Pi Zero 2W / Linux SBC: full Android Auto / Google Maps mirroring)** in `docs/architecture.md`.
-  * Awaiting final Path A vs Path B confirmation before capturing the Stage 1 PCB schematic.
+  * Documented **Path A (ESP32-S3: full-color OSM map + Google Takeout pins + GMaps turn-by-turn banner)** vs **Path B (Linux SBC: phone-free offline routing)**.
+
+---
+
+### 2026-12-29 — Compute Locked (`Radxa Zero 3W` + `TFP401A` + `ESP32-C3`)
+* **Locked Compute Architecture:** Chose **Radxa Zero 3W (2 GB / 4 GB)** + onboard **TI `TFP401APZP`** HDMI-to-RGB bridge + **`ESP32-C3`** power/bike supervisor on one custom 4-layer carrier PCB.
+  * Replaces phone Google Maps completely using offline India OpenStreetMap vector routing (`Organic Maps` / `Navit`), works even if the phone dies, and unlocks 1080p CSI dashcam + helmet Bluetooth voice turns.
+  * `ESP32-C3` manages `12V` ignition sensing, safe Linux `poweroff` sequencing, `VEML7700` auto-dimming, and thumb-pod inputs.
+* **Installed `platformio 6.2.0` (`pio`)** alongside `atopile 0.2.69` (`ato`) in user-space (`/home/loukik/.local/bin`).
+* **Pushed repository to GitHub (`git@github.com:sailoukik/RydeX.git`)** using SHA-256 object format.
+* **Next up:** Scaffold Stage 1 `atopile` hardware project in `hardware/` and verify `ato build`.

@@ -1,19 +1,9 @@
-# RydeX Android Companion App
+# RydeX Optional Android Companion
 
 ## Purpose
-Keeps your Android smartphone safely protected in your riding jacket or tank bag (away from XPulse handlebar vibration and heat) while feeding live navigation and call control to **RydeX** over BLE.
+With the **Radxa Zero 3W** architecture, RydeX is **100% standalone** for offline navigation, POI search, rerouting, dashcam recording, and helmet voice prompts—even if your phone shuts down or stays at home.
 
-## Core Features
-1. **Google Maps Turn-by-Turn Relay (`NotificationListenerService`):**
-   * Captures active Google Maps navigation notifications (turn direction icon, distance to turn, road/exit name, ETA).
-   * Encodes into a compact binary/JSON BLE GATT packet pushed to RydeX on every update.
-2. **Call Management (`TelecomManager`):**
-   * Sends incoming caller name/number to RydeX over BLE.
-   * Executes **Accept / Reject** commands triggered from the left-grip thumb pod (audio stays on your helmet Bluetooth intercom).
-3. **Google Maps Saved Places & GPX Sync:**
-   * Imports Google Takeout Saved Places (`.kml` / `.json`) and `.gpx` trail routes.
-   * Syncs routes and POI pins to RydeX over local Wi-Fi HTTP or BLE.
-4. **Auto-SOS Emergency Alert:**
-   * Listens for RydeX's confirmed Crash-SOS BLE alert (triggered only if bike tips >60° with impact and user doesn't cancel during the 15s buzzer countdown) and sends an SMS with live GPS coordinates.
-
-> **Note on Music Control:** Music Play/Pause/Skip/Volume does **not** depend on this companion app—RydeX pairs as a standard **BLE HID Media Remote** directly with Android.
+This lightweight Android companion (or simple Web UI over Wi-Fi hotspot) is **purely optional** for convenience when your phone *is* in your pocket:
+1. **Route & Saved Places Sync:** Push `.gpx` trails or Google Takeout `.kml`/`.json` Saved Places straight to RydeX over local Wi-Fi.
+2. **Dashcam Clip Download:** Browse and download locked trail/incident dashcam clips from RydeX to your phone.
+3. **Call & SMS Emergency Relay:** Optional caller-ID popup over BLE and automated emergency SMS if RydeX detects a confirmed trail crash with no rider cancellation.

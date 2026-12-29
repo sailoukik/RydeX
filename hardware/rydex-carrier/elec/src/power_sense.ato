@@ -1,0 +1,51 @@
+import Power from "generics/interfaces.ato"
+import Pair from "generics/interfaces.ato"
+import Resistor from "generics/resistors.ato"
+import VDivLowPassFilter from "generics/vdivs.ato"
+
+# Scales switched +12V motorcycle rail (up to 15V charging)
+# into safe ESP32-C3 ADC voltage (~2.3V at 14.4V) with RC low-pass filtering.
+module IgnitionSenseDivider:
+    power_12v = new Power
+    adc_out = new Pair
+
+    div = new VDivLowPassFilter
+    div.v_in = 14.4V +/- 2%
+    div.v_out = 2.3V +/- 5%
+    div.i_q = 50uA to 1mA
+    div.cutoff_frequency = 20Hz to 1kHz
+
+    power_12v ~ div.power
+    div.output ~ adc_out
+
+
+# Scales 1S LiPo backup battery (3.0V - 4.2V) for ESP32-C3 ADC monitoring.
+module VBatSenseDivider:
+    power_vbat = new Power
+    adc_out = new Pair
+
+    div = new VDivLowPassFilter
+    div.v_in = 4.2V +/- 1%
+    div.v_out = 2.1V +/- 5%
+    div.i_q = 50uA to 1mA
+    div.cutoff_frequency = 20Hz to 1kHz
+
+    power_vbat ~ div.power
+    div.output ~ adc_out
+
+
+# 4.7k pull-up resistors for shared 400 kHz sensor I2C bus.
+module I2CPullups:
+    power = new Power
+    signal sda
+    signal scl
+
+    r_sda = new Resistor
+    r_scl = new Resistor
+    r_sda.package = "0402"
+    r_scl.package = "0402"
+    r_sda.value = 4.7kohm +/- 5%
+    r_scl.value = 4.7kohm +/- 5%
+
+    power.vcc ~ r_sda.1; r_sda.2 ~ sda
+    power.vcc ~ r_scl.1; r_scl.2 ~ scl

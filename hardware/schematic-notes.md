@@ -1,28 +1,29 @@
 # Hardware & PCB Design Notes (Stage 1 Reference)
 
-## 1. Preferred AI-Assisted Design Workflow
-* **Schematic Capture:** `KiCad 8/9` (or code-first with `atopile` → KiCad export) with LCSC/JLCPCB-compatible footprints (`0603` passives where easy, `0402` only where needed around tight QFNs).
-* **Assembly Target:** **JLCPCB 4-Layer PCBA** (ENIG or Lead-Free HASL, standard impedance stackup `JLC04161H-7628`).
-* **Layer Stackup Plan:**
-  * **L1 (Top):** Components, ESP32-S3, Display FPC, Power stage, short signal traces
-  * **L2:** Solid unbroken **GND** plane (critical for RGB EMI & RF stability)
-  * **L3:** **Power planes** (`3V3`, `5V`, `12V_PROT`) + low-speed signals
-  * **L4 (Bottom):** Secondary signal routing + **GND** pour
+## 1. AI-Assisted Design Workflow
+* **Schematic Capture:** `atopile` (`0.2.69`) → compiles directly to `KiCad` (`kicad` / `kicad-cli`) with LCSC/JLCPCB footprints.
+* **Assembly Target:** **JLCPCB 4-Layer PCBA** (`JLC04161H-7628` impedance-controlled stackup, ENIG or Lead-Free HASL).
+* **Layer Stackup:**
+  * **L1 (Top):** Components, `TFP401APZP`, `ESP32-C3`, 40-pin FPC, Power stage, Radxa 40-pin socket
+  * **L2:** Solid unbroken **GND** plane (mandatory reference for HDMI differential pairs & RGB traces)
+  * **L3:** **Power planes** (`3V3`, `5V`, `12V_PROT`) + slow control routing
+  * **L4 (Bottom):** Secondary routing + **GND** pour
 
-## 2. Critical Layout Rules (Must-Check Before Ordering)
+## 2. Critical Layout Rules
 
-1. **ESP32-S3 RF Keepout:**
-   * Hang the PCB antenna end of the `ESP32-S3-WROOM-1` module off the board edge (or keep a full copper-free keepout across **all 4 layers** beneath the antenna per Espressif's hardware design guidelines).
-2. **GNSS Antenna Isolation:**
-   * Mount the ceramic patch antenna on the **top roof** of the enclosure / sun hood via a short coaxial pigtail (`u.FL/IPEX`) or dedicated top board, well away from the ESP32-S3 Wi-Fi/BLE antenna and switching regulators (`LMR33630`, `TPS61165`).
-3. **Parallel RGB LCD Signal Integrity:**
-   * Keep `PCLK` and `RGB[15:0]` traces short, matched in approximate length, and referenced over the unbroken L2 GND plane. Add `22 Ω–33 Ω` series damping resistors on `PCLK` (and optionally data lines) near the ESP32-S3 to suppress EMI that could jam GPS L1 (`1575.42 MHz`)!
-4. **Switching Regulator Loops:**
-   * Minimize the hot-loop area for `LMR33630` (12V→5V), `MP2162` (5V→3.3V), and `TPS61165` (LED boost). Place input/output ceramic capacitors right next to IC pins.
-5. **Connector Locking:**
-   * Every wire leaving the PCB (12V power input, thumb-pod cable, external GPS/buzzer) must use **locking connectors** (JST-GH/JST-XH with latch or soldered strain-relieved pads)—never friction-fit DuPont headers.
-6. **Conformal Coating:**
-   * Mask off USB-C, SD slot, switches, and connectors, and coat the assembled PCB in acrylic/silicone conformal coating (e.g., MG Chemicals 422B) before sealing in the ASA enclosure.
-7. **24-bit FPC to 16-bit ESP32-S3 (`RGB565`) Mapping (`LI80480C050HA9098`):**
-   * The target 40-pin 0.5 mm FPC exposes 24-bit RGB (`R0..R7`, `G0..G7`, `B0..B7`). When driving in 16-bit `RGB565` from ESP32-S3, connect the MSBs (`R7..R3` ← `ESP_R[4:0]`, `G7..G2` ← `ESP_G[5:0]`, `B7..B3` ← `ESP_B[4:0]`) and tie the unused LSBs (`R2..R0`, `G1..G0`, `B2..B0`) to `GND` (or duplicate MSB bits) per the panel datasheet; leave touch pins `37–40` (`NC` on non-touch) unconnected.
-   * **Always verify the exact pinout & `LED_A`/`LED_K` specs on the physical panel's datasheet once it arrives before sending Gerbers.**
+1. **HDMI Differential Pairs (`Radxa Micro-HDMI → TFP401APZP`):**
+   * Route `TMDS_D[0..2]` and `TMDS_CLK` as **100 Ω differential pairs** over the solid L2 GND plane, intra-pair length matched within `0.15 mm` (`~6 mil`), minimal vias, and `ESD` protection (`TPD4E05U06` or `USBLC6-4SC6`) right at the HDMI entry.
+   * Keep the `TFP401A` input bridge as close as possible to the Radxa HDMI entry (short flex/jumper or direct board-edge plug).
+2. **`TFP401APZP` Thermal Pad & RGB Traces:**
+   * Solder the `HTQFP-100` PowerPAD directly to a `GND` pad with a `4×4` or `5×5` via array into L2/L4 GND planes.
+   * Route the 24-bit `RGB888` + `PCLK` + `HSYNC`/`VSYNC`/`DE` lines cleanly to the 40-pin 0.5 mm FPC connector with `22 Ω` series damping on `PCLK` to minimize harmonic interference near GPS L1 (`1575.42 MHz`).
+3. **24-bit FPC Pinout (`DWIN LI80480C050HA9098`):**
+   * `TFP401APZP` outputs full 24-bit `RGB888`, matching the panel's `R0–R7`, `G0–G7`, `B0–B7` pins 1:1 (leave touch pins `37–40` unconnected).
+   * **Verify exact pinout & `LED_A`/`LED_K` ratings on the physical panel's datasheet upon delivery before ordering PCBs.**
+4. **ESP32-C3 RF Keepout & GNSS Isolation:**
+   * Keep all 4 copper layers clear beneath the `ESP32-C3-MINI-1` PCB antenna edge.
+   * Mount the GNSS ceramic patch antenna on the top roof of the ASA enclosure/sun hood via `u.FL` coax away from `LMR33630`, `TPS61165`, and `TFP401A`.
+5. **Safe-Shutdown Hardware Interlock:**
+   * Add a hardware `100 kΩ` pull-down on `RADXA_5V_EN` so the Radxa 5V rail defaults OFF until `ESP32-C3` confirms valid power/ignition state.
+6. **Vibration & Weatherproofing:**
+   * Locking connectors (`JST-GH`/`JST-XH` or Deutsch bulkhead) for all off-board wires; mask connectors/SD and apply acrylic/silicone conformal coating.

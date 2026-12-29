@@ -1,0 +1,86 @@
+import Power from "generics/interfaces.ato"
+import I2C from "generics/interfaces.ato"
+import UART from "generics/interfaces.ato"
+import Resistor from "generics/resistors.ato"
+import Capacitor from "generics/capacitors.ato"
+import IgnitionSenseDivider from "power_sense.ato"
+import VBatSenseDivider from "power_sense.ato"
+import I2CPullups from "power_sense.ato"
+import HDMI_TMDS from "interfaces_rydex.ato"
+import SupervisorHandshake from "interfaces_rydex.ato"
+import ThumbPod4Btn from "interfaces_rydex.ato"
+
+# RydeX Stage 1 Carrier PCB top-level architecture:
+# - Switched +12V automotive rail -> 5V (3A) + BQ24075 LiPo backup + 3.3V (2A)
+# - Radxa Zero 3W -> TFP401A HDMI-to-RGB -> DWIN LI80480C050HA9098 (40-pin FPC)
+# - ESP32-C3 power supervisor, sensors (BMI270, MMC5603NJ, BME280, VEML7700), MAX-M10S GNSS
+module RydexCarrier:
+    signal gnd
+
+    # Power Rails
+    power_12v_in = new Power
+    power_5v = new Power
+    power_3v3 = new Power
+    power_vbat = new Power
+
+    power_12v_in.voltage = 12V to 14.4V
+    power_5v.voltage = 5.0V +/- 3%
+    power_3v3.voltage = 3.3V +/- 3%
+    power_vbat.voltage = 3.0V to 4.2V
+
+    power_12v_in.gnd ~ gnd
+    power_5v.gnd ~ gnd
+    power_3v3.gnd ~ gnd
+    power_vbat.gnd ~ gnd
+
+    # System Buses
+    i2c_sensors = new I2C
+    i2c_sensors.gnd ~ gnd
+    gnss_uart = new UART
+    gnss_uart.gnd ~ gnd
+    hdmi_link = new HDMI_TMDS
+    hdmi_link.gnd ~ gnd
+    supervisor = new SupervisorHandshake
+    supervisor.uart.gnd ~ gnd
+    thumb_pod = new ThumbPod4Btn
+    thumb_pod.gnd ~ gnd
+
+    # 12V Ignition Sense & Backup LiPo ADC Dividers (solved by atopile)
+    ign_sense = new IgnitionSenseDivider
+    ign_sense.power_12v ~ power_12v_in
+
+    vbat_sense = new VBatSenseDivider
+    vbat_sense.power_vbat ~ power_vbat
+
+    # Shared I2C Bus Pull-Ups
+    i2c_pullups = new I2CPullups
+    i2c_pullups.power ~ power_3v3
+    i2c_pullups.sda ~ i2c_sensors.sda
+    i2c_pullups.scl ~ i2c_sensors.scl
+
+    # Hardware Safety Interlocks for Linux Power Sequencing
+    # Keeps Radxa 5V load switch OFF during reset/brownout until ESP32-C3 enables it
+    r_radxa_en_pd = new Resistor
+    r_radxa_en_pd.package = "0402"
+    r_radxa_en_pd.value = 100kohm +/- 5%
+    supervisor.radxa_5v_en ~ r_radxa_en_pd.1
+    r_radxa_en_pd.2 ~ gnd
+
+    r_shutdown_pd = new Resistor
+    r_shutdown_pd.package = "0402"
+    r_shutdown_pd.value = 10kohm +/- 5%
+    supervisor.shutdown_req ~ r_shutdown_pd.1
+    r_shutdown_pd.2 ~ gnd
+
+    # Bulk rail decoupling placeholders
+    c_5v_bulk = new Capacitor
+    c_5v_bulk.package = "0805"
+    c_5v_bulk.value = 22uF +/- 20%
+    power_5v.vcc ~ c_5v_bulk.1
+    c_5v_bulk.2 ~ gnd
+
+    c_3v3_bulk = new Capacitor
+    c_3v3_bulk.package = "0805"
+    c_3v3_bulk.value = 22uF +/- 20%
+    power_3v3.vcc ~ c_3v3_bulk.1
+    c_3v3_bulk.2 ~ gnd
