@@ -16,3 +16,14 @@
 * **Next up:**
   1. Finalize exact 5.0" 1000-nit panel datasheet (verify 40-pin FPC pinout & LED backlight voltage/current).
   2. Pick final KiCad / atopile workflow and capture Stage 1 schematic.
+
+---
+
+### 2026-12-29 — Indian Display Sourcing & Non-Touch Input Strategy
+* **Found Indian domestic high-brightness 5.0" non-touch RGB display under budget (₹4,000 cap):**
+  * Target panel: **`LI80480C050HA9098`** (5.0" 800×480, **900 nits** IPS, non-touch, `ST7262` parallel RGB, 40-pin 0.5 mm FPC, backlight ~12.0 V / 100 mA).
+  * Domestic pricing: **~₹2,000 incl. GST** (Partsly.in `PRT-ULB-015`, Hubtronics.in, IndiaMART).
+* **Confirmed No-Touch Input Strategy:**
+  * Primary riding controls: **Left-grip 4-button thumb pod** (glove-proof, rain-proof).
+  * Destination typing / route search: Done on Android phone (voice or keyboard in Google Maps / Companion App) and pushed over BLE to RydeX.
+* **Installed `atopile` via `uv`** for code-driven schematic/PCB capture into KiCad.

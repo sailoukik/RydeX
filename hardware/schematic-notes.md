@@ -23,3 +23,6 @@
    * Every wire leaving the PCB (12V power input, thumb-pod cable, external GPS/buzzer) must use **locking connectors** (JST-GH/JST-XH with latch or soldered strain-relieved pads)—never friction-fit DuPont headers.
 6. **Conformal Coating:**
    * Mask off USB-C, SD slot, switches, and connectors, and coat the assembled PCB in acrylic/silicone conformal coating (e.g., MG Chemicals 422B) before sealing in the ASA enclosure.
+7. **24-bit FPC to 16-bit ESP32-S3 (`RGB565`) Mapping (`LI80480C050HA9098`):**
+   * The target 40-pin 0.5 mm FPC exposes 24-bit RGB (`R0..R7`, `G0..G7`, `B0..B7`). When driving in 16-bit `RGB565` from ESP32-S3, connect the MSBs (`R7..R3` ← `ESP_R[4:0]`, `G7..G2` ← `ESP_G[5:0]`, `B7..B3` ← `ESP_B[4:0]`) and tie the unused LSBs (`R2..R0`, `G1..G0`, `B2..B0`) to `GND` (or duplicate MSB bits) per the panel datasheet; leave touch pins `37–40` (`NC` on non-touch) unconnected.
+   * **Always verify the exact pinout & `LED_A`/`LED_K` specs on the physical panel's datasheet once it arrives before sending Gerbers.**

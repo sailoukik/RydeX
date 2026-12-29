@@ -5,8 +5,8 @@
 | Category | Component / MPN | Package / Form | Purpose | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | **MCU** | **ESP32-S3-WROOM-1-N16R8** | Module (16MB/8MB PSRAM) | Main controller, LVGL RGB DMA, BLE 5.0, Wi-Fi | Respect GPIO 33–37 Octal PSRAM lockouts |
-| **Display** | **5.0" 800×480 1000-nit IPS TFT** (e.g. BuyDisplay ER-TFT050-6 / high-bright RGB variant) | 40-pin FPC Parallel RGB | Sunlight-readable primary display | **Verify exact LED string V_f / I_f & FPC pinout before PCB layout** |
-| **Backlight Boost** | **TI TPS61165** | WSON-6 / SOT-23-6 | Constant-current LED driver + PWM dimming | Paired with 4.7 µH–10 µH inductor & 40V Schottky |
+| **Display** | **DWIN `LI80480C050HA9098`** (SKU `PRT-ULB-015`, Non-Touch) — 5.0" 800×480 900-nit IPS TFT (`ST7262`) | 40-pin 0.5 mm FPC (Parallel RGB) | Sunlight-readable primary display (**~₹2,000 incl. GST** on Partsly.in / Hubtronics.in / IndiaMART) | Non-touch (rain/glove-proof); Backlight: **12.0 V @ 100 mA** (~1.2 W, 20 LEDs); verify exact datasheet pinout before final PCB lock |
+| **Backlight Boost** | **TI TPS61165** | WSON-6 / SOT-23-6 | Constant-current LED boost (`5V → 12V @ 100 mA`) + PWM dimming | Set $R_{SET} = 2.0\,\Omega$ for 100 mA (`0.2V / I_LED`) — verify exact `I_f` on received panel |
 | **12V→5V Buck** | **TI LMR33630** (or TPS54302) | HSOIC-8 / SOT-23-6 | Automotive 36V-rated 5V 3A regulator | Fed via 3A fuse + reverse FET + `SMBJ24A` TVS |
 | **Power-Path PMIC** | **TI BQ24075** | QFN-16 | Seamless 5V/USB ↔ LiPo power-path + charging | Capped charge current (~300–500 mA) |
 | **3.3V Buck** | **MPS MP2162** | QFN-8 / SOT-583 | High-efficiency 3.3V 2A logic rail | Powers ESP32-S3, GNSS, sensors, SD |
