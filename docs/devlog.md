@@ -27,3 +27,11 @@
   * Primary riding controls: **Left-grip 4-button thumb pod** (glove-proof, rain-proof).
   * Destination typing / route search: Done on Android phone (voice or keyboard in Google Maps / Companion App) and pushed over BLE to RydeX.
 * **Installed `atopile` via `uv`** for code-driven schematic/PCB capture into KiCad.
+
+---
+
+### 2026-12-29 — Display Locked (`LI80480C050HA9098`) & Compute Path Decision
+* **Locked Display:** **DWIN `LI80480C050HA9098`** (5.0" 800×480 900-nit non-touch IPS, 40-pin 0.5 mm RGB FPC).
+* **Clarified Google Maps Constraint Before Stage 1 PCB:**
+  * Documented **Path A (ESP32-S3: full-color OSM map + Google Takeout pins + GMaps turn-by-turn banner)** vs **Path B (Pi Zero 2W / Linux SBC: full Android Auto / Google Maps mirroring)** in `docs/architecture.md`.
+  * Awaiting final Path A vs Path B confirmation before capturing the Stage 1 PCB schematic.

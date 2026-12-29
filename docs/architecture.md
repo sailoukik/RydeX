@@ -70,15 +70,23 @@
 
 ---
 
-## 3. Software & Phone Integration Architecture
+## 3. Software & Phone Integration Architecture (Important Tradeoff)
 
-1. **Navigation Modes (Dual Mode):**
-   * **Phone-Assisted Google Maps Mode:** Android phone runs Google Maps safely in pocket/tank bag. Our companion app's `NotificationListenerService` parses turn-by-turn notifications (maneuver icon, distance, street name, ETA) and streams compact BLE packets to RydeX.
-   * **Standalone Offline Trail Mode:** ESP32-S3 renders cached OpenStreetMap color tiles + `.gpx` tracks + Google Takeout Saved Places directly from microSD—zero cellular coverage required.
-2. **Audio & Calls:**
-   * **Music Control:** ESP32-S3 exposes a standard **BLE HID Consumer Control** profile (`Play/Pause`, `Next`, `Prev`, `Vol+`, `Vol-`). Works natively with Spotify, YouTube Music, and any Android player without a background app.
-   * **Calls:** Android companion notifies RydeX of incoming Caller ID over BLE and invokes `TelecomManager` to Answer/Reject via thumb pod; voice audio routes directly to helmet Bluetooth intercom.
-3. **XPulse Extras:**
-   * **BLE TPMS:** Passive BLE scanner reads external tire-pressure valve sensors.
-   * **OBD-II:** Connects to an inexpensive BLE ELM327/OBD2 adapter plugged into the XPulse's diagnostic port for RPM, engine/oil temp, gear/throttle, and voltage.
-   * **Crash SOS:** IMU detects >60° tip-over + G-spike + 30 s stillness → 15 s buzzer countdown → BLE triggers Android companion to SMS GPS coordinates.
+An **ESP32-S3 cannot run the native Google Maps app or decode H.264 Android Auto video streams** for full phone-screen mirroring. Choose the compute path that matches what you expect to see on the 5.0" 900-nit display:
+
+### Path A — ESP32-S3 (Instant-On Custom Dash: Color OSM Map + GMaps Turn Banner)
+1. **What you see on screen:**
+   * A **real, full-color 2D moving map** (OpenStreetMap tiles from microSD) showing roads, streets, towns, rivers, trails, your live GPS arrow, your `.gpx` route line, and **all your exported Google Maps Saved Places** (`.kml`/`.json` via Google Takeout).
+   * A bold **Google Maps turn-by-turn banner** at the top (`250 m ↱ NH-48`, ETA) streamed over BLE from your Android phone's `NotificationListenerService`.
+2. **Pros:** <1 s boot time, ultra-low power, rock-solid RTOS reliability, single custom ESP32-S3 carrier PCB.
+3. **Cons:** Map visuals are OpenStreetMap style (no live Google traffic red/yellow lines or satellite view on the dash).
+
+### Path B — Linux SBC Carrier (e.g., Raspberry Pi Zero 2W / CM4 / Radxa Zero) for True Android Auto / Phone Mirroring
+1. **What you see on screen:** **100% real Google Maps / Android Auto** (live traffic, satellite view, Google voice search, exact phone UI) streamed from your Android phone via OpenAuto/Android Auto headunit or `scrcpy`.
+2. **Pros:** Identical Google Maps experience to a phone/CarPlay unit on your 900-nit 5.0" display.
+3. **Cons:** ~10–18 s Linux boot time, higher power draw (~2–4 W), needs clean shutdown logic on key-off, and uses DPI-to-RGB on a Pi GPIO header (with a custom carrier PCB for 12V power, backlight boost, GPS, IMU, and buttons).
+
+### Shared Audio, Calls & XPulse Extras
+* **Music Control:** Native **BLE HID Consumer Control** (`Play/Pause`, `Next`, `Prev`, `Vol+`, `Vol-`) works on Spotify/YT Music without extra apps.
+* **Calls:** Android companion sends incoming Caller ID over BLE and triggers `TelecomManager` Answer/Reject via thumb pod; voice stays on helmet Bluetooth intercom.
+* **XPulse Extras:** BLE TPMS valve-cap PSI, BLE OBD-II (RPM/temp/voltage), IMU lean/gradient + Crash-SOS SMS.
