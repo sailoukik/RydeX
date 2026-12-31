@@ -5,10 +5,13 @@
 ```text
 [XPulse Switched +12V]
           │
-  (3A Fuse + Reverse-Polarity FET + SMBJ24A TVS)
+  (3A Fuse + SMCJ18CA TVS + Reverse-Polarity FET)
           │
-   [LMR33630 12V→5V 3A] ──► [BQ24075 Power-Path PMIC] ◄──► [2000mAh LiPo Backup]
-                                    │
+   [LMR33630 12V→5V 3A] ──┬──────────────────────────► [TPS2121 5V Mux]   (proposed, see
+                          ▼                                ▲      │        power-budget.md §4)
+                   [BQ24075 Charger] ─► [2000mAh LiPo] ─► [TPS61235P Boost]
+                                                                  │
+                                    ┌──────── 5V_SYS ─────────────┘
          ┌──────────────────────────┼──────────────────────────┐
          ▼                          ▼                          ▼
 [TPS61165 LED Boost]     [Load Switch (TPS22965)]      [MP2162 3.3V 2A Buck]
@@ -17,7 +20,7 @@
          │                 [Radxa Zero 3W (2/4GB)]             ├──► [ESP32-C3 Supervisor]
          │                  ├── Micro-HDMI ────────────────────┘      ├── 12V_IGN_SENSE
          │                  ├── MIPI-CSI ──► [1080p Dashcam]          ├── SHUTDOWN_REQ / ALIVE
-         │                  ├── USB2.0/UART ─► [u-blox MAX-M10S]      ├── VEML7700 + BL_PWM
+         │                  ├── UART4 ──────► [u-blox MAX-M10S]      ├── VEML7700 + BL_PWM
          │                  ├── BT/Wi-Fi ──► [Helmet Voice/OBD/TPMS]  ├── 4x Thumb Pod Btns
          │                  └── UART/I2C ◄────────────────────────────┤── BMI270 / MMC5603 / BME280
          ▼                                                            └── Piezo Buzzer
@@ -38,7 +41,7 @@
 ### B. Bike Supervisor MCU: **ESP32-C3-MINI-1**
 * **Clean Key-Off Shutdown (SD Card Protection):** Motorcycles cut 12V abruptly when you turn the key off. The `ESP32-C3` monitors `12V_IGN_SENSE`, buffers short stops (traffic lights/fueling) on the 2000 mAh LiPo, and when the parked timeout expires, signals `SHUTDOWN_REQ` to Linux, waits for `SYS_ALIVE` to drop (or 20 s max), and cuts the `TPS22965` 5V load switch cleanly.
 * **Instant Day/Night Backlight Control:** Reads `VEML7700` ambient lux and drives `TPS61165` (`20 kHz` PWM) immediately on boot so the 900-nit screen never blinds you at night.
-* **Glove-Friendly Thumb Pod & Park-Sentry:** Debounces the 4 left-grip handlebar buttons (forwarding events to Radxa over UART/USB-HID) and stays in ultra-low-power sleep when parked to sound the piezo buzzer if `BMI270` detects tamper/lift-off.
+* **Glove-Friendly Thumb Pod & Park-Sentry:** Debounces the 4 left-grip handlebar buttons (forwarding events to Radxa over UART/USB-HID) and, if park-sentry is armed, sleeps on LiPo power when parked to sound the piezo buzzer if `BMI270` detects tamper/lift-off.
 
 ---
 
@@ -47,7 +50,7 @@
 | Interface | Connected Devices | Notes |
 | :--- | :--- | :--- |
 | **Micro-HDMI → `TFP401A`** | Radxa HDMI → `TFP401APZP` → 40-pin FPC (`LI80480C050HA9098`) | `TFP401A` runs 24-bit `RGB888` directly to `ST7262` panel; `EDID` EEPROM (or Radxa DRM mode) forces `800×480@60Hz` |
-| **UART (Radxa / ESP32-C3)** | `u-blox MAX-M10S` GNSS (5–10 Hz UBX) | Top ceramic patch antenna isolated from HDMI/switching noise |
+| **UART4 (Radxa pins 16/18)** | `u-blox MAX-M10S` GNSS (5–10 Hz) | Top ceramic patch antenna isolated from HDMI/switching noise |
 | **Shared I2C (400 kHz)** | `BMI270` (IMU), `MMC5603NJ` (Compass), `BME280` (Baro), `VEML7700` (Lux) | Polled by `ESP32-C3` and bridged to Radxa (`gpsd` / telemetry daemon) |
-| **UART Handshake** | `ESP32-C3` ↔ `Radxa Zero 3W` (`GPIO UART`) | Sends button events, ignition state, battery %, IMU lean/crash events, shutdown ACK |
+| **UART Handshake** | `ESP32-C3` ↔ `Radxa Zero 3W` (`UART5`, pins 32/33) | Sends button events, ignition state, battery %, IMU lean/crash events, shutdown ACK |
 | **Power Control GPIOs** | `12V_IGN_SENSE`, `RADXA_5V_EN`, `SHUTDOWN_REQ`, `SYS_ALIVE` | Hardware watchdog + clean Linux poweroff sequencing |

@@ -17,7 +17,7 @@ Strapping pins (`IO2`, `IO8`, `IO9`) are intentionally kept pulled HIGH at boot 
 | **22** | `IO8` *(Strapping)* | `I2C_SCL` | Output (`4.7k` PU to `+3V3`) | Shared 400 kHz sensor/expander I2C SCL |
 | **23** | `IO9` *(Strapping)* | `ESP_BOOT` | Input (`10k` PU + Tactile to GND) | USB DFU / boot button |
 | **12** | `IO0` (`ADC1_0`) | `IGN_12V_ADC` | Analog In (`28.7k / 5.49k + 100nF`) | Switched `+12V` ignition sense |
-| **13** | `IO1` (`ADC1_1`) | `VBAT_ADC` | Analog In (`2.32k / 2.26k + 100nF`) | 1S LiPo backup voltage monitor |
+| **13** | `IO1` (`ADC1_1`) | `VBAT_ADC` | Analog In (`1M / 1M + 100nF`, **proposed**) | 1S LiPo backup voltage monitor |
 | **6** | `IO3` | `RADXA_5V_EN` | Output (`100k` PD to GND) | Enables `TPS22965` (`U_SW`) 5V to Radxa |
 | **18** | `IO4` | `BUZZER_PWM` | Output (`10k` PD + NPN/FET) | Turn chimes, TPMS warning, Crash-SOS |
 | **19** | `IO5` | `BL_PWM` | Output (`10k` PD) | `20 kHz` PWM to `TPS61165` CTRL pin |
@@ -26,8 +26,8 @@ Strapping pins (`IO2`, `IO8`, `IO9`) are intentionally kept pulled HIGH at boot 
 | **16** | `IO10` | `EXP_INT` | Input (`10k` PU) | Interrupt from I2C I/O expander / IMU |
 | **26** | `IO18` | `USB_DN` | USB (`USBLC6-2SC6`) | Native USB-C `D-` (bench flashing/logs) |
 | **27** | `IO19` | `USB_DP` | USB (`USBLC6-2SC6`) | Native USB-C `D+` (bench flashing/logs) |
-| **30** | `RXD0` | `SUP_UART_RX` | Input | From Radxa Zero 3W `UART_TX` (Pin 8/11) |
-| **31** | `TXD0` | `SUP_UART_TX` | Output | To Radxa Zero 3W `UART_RX` (Pin 10/13) |
+| **30** | `RXD0` | `SUP_UART_RX` | Input | From Radxa `UART5_TX_M1` (Pin 32) |
+| **31** | `TXD0` | `SUP_UART_TX` | Output | To Radxa `UART5_RX_M1` (Pin 33), `1k` series |
 
 ---
 
@@ -74,6 +74,28 @@ Configured for **1-pixel/clock (`PIXS` = LOW)**, **24-bit RGB888**, **falling/ri
 | **MEMSIC `MMC5603NJ`** | `C404328` | 3-axis Magnetometer | Compass heading at stops |
 | **Bosch `BME280`** | `C92489` | Barometer / Temp | Climb gradient % & altitude |
 | **Vishay `VEML7700-TT`** | `C1850416` | Ambient Light Sensor | Auto day/night backlight lux |
-| **I2C GPIO Expander** (`TCA9534` / `PCF8574`) | — | Digital I/O | 4× Thumb-Pod buttons, `TFP401_SCDT`, `AUX_FOG_EN` |
+| **I2C GPIO Expander** (`TCA9534PWR`) | `C783615` | Digital I/O | 4× Thumb-Pod buttons, `TFP401_SCDT`, `AUX_FOG_EN`, `BOOST_EN` (`100k` PD). Not `PCF8574`: its pins start HIGH |
 
 *(Note: `AT24C02` (`C688857`) sits on the dedicated HDMI DDC I2C lines (`SCL`/`SDA` to Radxa Micro-HDMI) pre-programmed with `800×480@60Hz` EDID so Radxa outputs exact panel timing automatically.)*
+
+---
+
+## 4. Radxa Zero 3W 40-Pin Header (PROPOSED, awaiting review)
+
+Checked against the Radxa Zero 3W product brief. All GPIO is 3.3V.
+
+| Header Pin | Radxa Signal | RydeX Net | Connects To |
+| :---: | :--- | :--- | :--- |
+| **2, 4** | `+5.0V` | `5V_RADXA` | `TPS22965` output |
+| **8 / 10** | `UART2_TX_M0` / `UART2_RX_M0` | `DBG_TX` / `DBG_RX` | Debug pads only (Linux console, 1500000 baud) |
+| **16** | `UART4_RX_M1` | `GNSS_TXD` | `MAX-M10S` pin 2 (`TXD`) |
+| **18** | `UART4_TX_M1` | `GNSS_RXD` | `MAX-M10S` pin 3 (`RXD`) |
+| **29** | `GPIO3_B3` | `SHUTDOWN_REQ` | `ESP32-C3` `IO6` |
+| **31** | `GPIO3_B4` | `SYS_ALIVE` | `ESP32-C3` `IO7` |
+| **32** | `UART5_TX_M1` | `SUP_UART_RX` | `ESP32-C3` `RXD0` |
+| **33** | `UART5_RX_M1` | `SUP_UART_TX` | `ESP32-C3` `TXD0` |
+
+* Enable the `rk3568-uart4-m1` and `rk3568-uart5-m1` overlays from `radxa-overlays`.
+* `MAX-M10S`: `VCC` and `V_IO` from `3V3_SW`, `VIO_SEL` open, `V_BCKP` from the 3.0V LDO. Leave `TIMEPULSE` open: it shares a line with `SAFEBOOT_N`, which must not be held low at start.
+* `TFP401A`, panel `VDD` and `DISP`, and their pull-ups use `3V3_SW`, not the always-on `+3V3`.
+* The supervisor must release `SUP_UART_TX` while the Radxa is off.

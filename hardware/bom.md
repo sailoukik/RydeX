@@ -9,12 +9,17 @@
 | **Supervisor MCU [LOCKED]** | **Espressif `ESP32-C3-MINI-1-N4`** | SMD Module | 12V ignition FSM, safe Linux shutdown, backlight PWM, thumb pod, park-sentry | 4 MB flash, tiny footprint, native USB-serial |
 | **Display [LOCKED]** | **DWIN `LI80480C050HA9098`** (`PRT-ULB-015`, Non-Touch) | 40-pin 0.5 mm FPC | 5.0" `800×480` **900-nit** IPS TFT (`ST7262`) | **~₹2,000 incl. GST** (Partsly/Hubtronics/IndiaMART); Backlight `12V @ 100mA` |
 | **Backlight Boost** | **TI `TPS61165`** | WSON-6 / SOT-23-6 | Constant-current LED boost (`5V → 12V @ 100 mA`) | $R_{SET} = 2.0\,\Omega$, `20 kHz` PWM from `ESP32-C3` |
-| **12V→5V Buck** | **TI `LMR33630`** | HSOIC-8 | Automotive 36V-rated `5V @ 3A` step-down | Fed via 3A fuse + reverse FET + `SMBJ24A` TVS |
-| **Power-Path PMIC** | **TI `BQ24075`** | QFN-16 | Seamless 5V ↔ 1S LiPo power-path + charging | Keeps Radxa alive during short stops & safe shutdown |
+| **12V→5V Buck** | **TI `LMR33630`** | HSOIC-8 | Automotive 36V-rated `5V @ 3A` step-down | `LMR33630ADDAR` (`C841384`), 400 kHz. 38V absolute maximum input |
+| **Surge Clamp [PROPOSED]** | **`SMCJ18CA`** (`C438205`) | SMC | Clamps 12V spikes at 29.2V | Replaces `SMBJ24A` (38.9V, too high) |
+| **Reverse-Polarity FET [PROPOSED]** | **`AO4421`** (`C33484`) | SOIC-8 | 60V P-MOSFET + 12V gate zener | Sees up to ~44V in a negative surge |
+| **LiPo Charger** | **TI `BQ24075`** | QFN-16 | 0.4A LiPo charging | `C15464`. Charge only in the proposed design; `OUT` unused |
+| **5V Power Mux [PROPOSED]** | **TI `TPS2121RUXR`** (`C485916`) | VQFN-HR-12 | Switches 5V between bike and battery in ~5 µs | Keeps ride load out of the charger |
 | **SBC Power Gate** | **TI `TPS22965`** (or `AP22811` / P-MOSFET) | WSON-8 / SOT-23 | Cuts Radxa 5V rail completely after `poweroff` | Controlled by `ESP32-C3` (`RADXA_5V_EN`) |
-| **5V Boost [TBD]** | Part not selected | — | Holds the Radxa at 5V from the LiPo after key-off | Missing from the original design; see `docs/power-budget.md` §4 |
+| **5V Boost [PROPOSED]** | **TI `TPS61235PRWLR`** (`C544673`) | VQFN-9 | Holds 5.1V from the LiPo after key-off | See `docs/power-budget.md` §4 |
+| **3.3V Display/GNSS Switch [PROPOSED]** | **TI `TPS22918DBVR`** (`C131941`) | SOT-23-6 | Turns off `TFP401A`, panel logic and GNSS with the Radxa | `TFP401A` draws up to 10 mA even in power-down |
+| **GNSS Backup LDO [PROPOSED]** | **`XC6206P302MR`** (`C5148691`) | SOT-23 | 3.0V always-on for `V_BCKP` | Faster GPS fix at key-on |
 | **3.3V Buck** | **MPS `MP2162`** | QFN-8 | High-efficiency `3.3V @ 2A` rail | Powers `TFP401A`, `ESP32-C3`, GNSS, sensors |
-| **Backup Battery** | **1S 3.7V 2000 mAh LiPo** (w/ NTC + PCM) | Pouch w/ JST-PH | Powers safe Linux shutdown + short stops | Isolated away from buck inductors |
+| **Backup Battery** | **1S 3.7V 2000 mAh LiPo** (w/ NTC + PCM) | Pouch w/ JST-XH (3A) | Powers safe Linux shutdown + short stops | Pack and PCM ≥4A continuous; hot-charge rated; away from buck inductors |
 | **GNSS** | **u-blox `MAX-M10S`** + top ceramic patch | Module / SMD + `u.FL` | Multi-constellation 5–10 Hz GPS/Galileo/BeiDou | Top patch on sun-hood roof away from HDMI EMI |
 | **Sensors** | `BMI270` (IMU), `MMC5603NJ` (Mag), `BME280` (Baro), `VEML7700` (Lux) | SMD (I2C) | Lean/crash detect, stationary heading, elevation, auto-dimming | Shared 400 kHz I2C bus |
 | **Dashcam (Optional)** | **22-pin FPC CSI Camera** (e.g., IMX219 / OV5647) | Module | 1080p loop dashcam + crash-lock clips | Plugs directly into Radxa Zero 3W CSI port |

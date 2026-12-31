@@ -39,4 +39,4 @@
   1. Fetch remaining verified LCSC KiCad parts (`LMR33630`, `BQ24075`, `MP2162`, `TPS61165`, `SMBJ24A`, `MAX-M10S`, `TCA9534`, `TYPE-C-31-M-12`, `Micro-HDMI`, `2×20` Radxa header, `40-pin 0.5 mm FPC`).
   2. Complete full schematic & 4-layer PCB layout (`hardware/rydex-carrier/elec/layout/default/rydex-carrier.kicad_sch` & `.kicad_pcb`) following `hardware/schematic-notes.md`.
   3. HUD: supervisor-side features (auto-dimming, thumb-pod buttons over UART) and saved places.
-  4. Fix the power-tree issues in `docs/power-budget.md` §4 **before** task 2.
+  4. Power tree: a proposed fix is in `docs/power-budget.md` §4. Get the user's approval, then update `pins.h`, the supervisor firmware and `power_sense.ato` **before** task 2. The proposal replaces `SMBJ24A` with `SMCJ18CA` in task 1.
