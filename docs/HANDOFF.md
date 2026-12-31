@@ -16,7 +16,7 @@ Use this document (together with `CLAUDE.md` at the repo root) to continue seaml
 ## 2. Key Engineering Tradeoffs Already Resolved
 1. **Screen Size & Power (`5.0"` + Switched `12V` vs `4.3"` + Stock `1A` USB):**
    * Hero XPulse 200 4V's stock console USB port is **5V / 1A (5W)**.
-   * A 5.0" high-brightness IPS + compute brain exceeds 5W, so we chose **5.0"** powered from an **ignition-switched +12V accessory wire** through an onboard `LMR33630` (`12V→5V 3A`, `15W`) buck + `3A` fuse + reverse-polarity FET + `SMBJ24A` TVS + `BQ24075` 1S 2000 mAh LiPo backup.
+   * A 5.0" high-brightness IPS + compute brain exceeds 5W, so we chose **5.0"** powered from an **ignition-switched +12V accessory wire** through an onboard `LMR33630` (`12V→5V 3A`, `15W`) buck + `3A` fuse + reverse-polarity FET + `SMCJ18CA` TVS + `BQ24075` 1S 2000 mAh LiPo backup.
 2. **Display Selection (`DWIN LI80480C050HA9098`):**
    * Selected Indian-sourced **DWIN `LI80480C050HA9098`** (5.0" `800×480` **900-nit** non-touch IPS, `ST7262`, 40-pin 0.5 mm FPC, backlight `12.0V @ 100 mA`, ~₹2,000 incl. GST on Partsly.in `PRT-ULB-015` / Hubtronics / IndiaMART) over eBay `ER-TFT050-6` (only 450 nits and higher landed import cost).
    * *Note:* Always confirm the exact physical datasheet/pinout of the delivered panel before sending Gerbers to JLCPCB.
@@ -35,7 +35,7 @@ Use this document (together with `CLAUDE.md` at the repo root) to continue seaml
 * **`enclosure/`:** Parametric OpenSCAD files `rydex_housing.scad` & `thumb_pod.scad`.
 * **`hardware/rydex-carrier/elec/lib/`:** Downloaded KiCad symbols, footprints, and `.step` 3D models for:
   * `ESP32-C3-MINI-1-N4` (`C2838502`), `TFP401APZPR` (`C962083`), `TPS22965DSGR` (`C122837`), `USBLC6-2SC6` (`C2827654`), `AT24C02` (`C688857`), `BMI270` (`C2836813`), `MMC5603NJ` (`C404328`), `BME280` (`C92489`), `VEML7700-TT` (`C1850416`).
-  * **Still needed:** `LMR33630`, `BQ24075`, `MP2162`, `TPS61165`, `SMBJ24A`, `MAX-M10S`, `TCA9534`, 16-pin USB-C (`C165948`), Micro-HDMI, Radxa 40-pin header, and 40-pin 0.5 mm FPC (`C7502666`). *(EasyEDA rate-limited after rapid requests earlier—fetch cleanly in small spaced batches or use KiCad standard libraries.)*
+  * **Still needed:** `LMR33630`, `BQ24075`, `MP2162`, `TPS61165`, `SMCJ18CA`, `MAX-M10S`, `TCA9534`, 16-pin USB-C (`C165948`), Micro-HDMI, Radxa 40-pin header, and 40-pin 0.5 mm FPC (`C7502666`). *(EasyEDA rate-limited after rapid requests earlier—fetch cleanly in small spaced batches or use KiCad standard libraries.)*
 
 ---
 

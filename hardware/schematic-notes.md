@@ -9,7 +9,7 @@
   * **L3:** **Power planes** (`3V3`, `5V`, `12V_PROT`) + slow control routing
   * **L4 (Bottom):** Secondary routing + **GND** pour
 
-> Power tree, resistor values and the parts behind them: `docs/power-budget.md` §4 (proposed, awaiting review).
+> Power tree, resistor values and the parts behind them: `docs/power-budget.md` §4 (approved).
 
 ## 2. Critical Layout Rules
 

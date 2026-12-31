@@ -1,24 +1,56 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include "pins.h"
+#include "power_fsm.h"
 
 namespace {
-enum class PowerState : uint8_t {
-    SLEEP_WAIT_IGN,
-    BOOTING_SBC,
-    RUNNING,
-    GRACE_STOP,       // Key OFF: keep Radxa alive on LiPo for traffic lights / fuel stops
-    SHUTTING_DOWN,    // Key stayed OFF: waiting for Linux SYS_ALIVE to drop
-};
-
-constexpr uint32_t GRACE_TIMEOUT_MS     = 120000; // 2 min short-stop grace window
-constexpr uint32_t SHUTDOWN_TIMEOUT_MS  = 20000;  // Max wait for Linux systemctl poweroff
 constexpr uint32_t TELEMETRY_PERIOD_MS  = 250;    // 4 Hz status stream to Radxa
+constexpr uint32_t EXPANDER_REFRESH_MS  = 1000;   // Rewrite BOOST_EN in case of a bus glitch
 
-PowerState state = PowerState::SLEEP_WAIT_IGN;
-uint32_t stateEnteredMs = 0;
+PowerFsm power;
+bool radxaPowered = false;
+int boostWritten = -1;      // Last BOOST_EN level the expander accepted, -1 = none
+uint32_t boostWrittenMs = 0;
 uint32_t lastTelemetryMs = 0;
-uint8_t currentBacklightPct = 80;
+uint8_t currentBacklightPct = 0;
+
+bool expWrite(uint8_t reg, uint8_t value) {
+    Wire.beginTransmission(RydeXPins::EXP_ADDR);
+    Wire.write(reg);
+    Wire.write(value);
+    return Wire.endTransmission() == 0;
+}
+
+bool powerButtonHeld() {
+    Wire.beginTransmission(RydeXPins::EXP_ADDR);
+    Wire.write(static_cast<uint8_t>(0x00));  // Input register
+    if (Wire.endTransmission() != 0) return false;
+    if (Wire.requestFrom(RydeXPins::EXP_ADDR, static_cast<uint8_t>(1)) != 1) return false;
+    return (Wire.read() & RydeXPins::EXP_PWR_BTN) != 0;
+}
+
+void setBoost(bool on, uint32_t now) {
+    if (boostWritten == on && (now - boostWrittenMs) < EXPANDER_REFRESH_MS) return;
+    // Level first, then direction (0 = output), so the pin never glitches.
+    const bool ok = expWrite(0x01, on ? RydeXPins::EXP_BOOST_EN : 0) &&
+                    expWrite(0x03, static_cast<uint8_t>(~RydeXPins::EXP_BOOST_EN));
+    boostWritten = ok ? on : -1;
+    boostWrittenMs = now;
+}
+
+// The UART TX pin must not feed current into an unpowered Radxa.
+void setRadxaPower(bool on) {
+    if (on == radxaPowered) return;
+    radxaPowered = on;
+    if (on) {
+        digitalWrite(RydeXPins::RADXA_5V_EN, HIGH);
+        Serial1.begin(115200, SERIAL_8N1, RydeXPins::RADXA_UART_RX, RydeXPins::RADXA_UART_TX);
+    } else {
+        Serial1.end();
+        pinMode(RydeXPins::RADXA_UART_TX, INPUT);
+        digitalWrite(RydeXPins::RADXA_5V_EN, LOW);
+    }
+}
 
 float readVoltage(uint8_t pin, float dividerRatio) {
     const uint32_t mv = analogReadMilliVolts(pin);
@@ -36,17 +68,13 @@ void setBacklightPercent(uint8_t pct) {
 #endif
 }
 
-void transitionTo(PowerState next) {
-    state = next;
-    stateEnteredMs = millis();
-}
-
 const char* stateName(PowerState s) {
     switch (s) {
         case PowerState::SLEEP_WAIT_IGN: return "SLEEP_WAIT_IGN";
         case PowerState::BOOTING_SBC:    return "BOOTING_SBC";
         case PowerState::RUNNING:        return "RUNNING";
         case PowerState::GRACE_STOP:     return "GRACE_STOP";
+        case PowerState::BATTERY_RUN:    return "BATTERY_RUN";
         case PowerState::SHUTTING_DOWN:  return "SHUTTING_DOWN";
     }
     return "UNKNOWN";
@@ -55,8 +83,8 @@ const char* stateName(PowerState s) {
 
 void setup() {
     Serial.begin(115200);
-    Serial1.begin(115200, SERIAL_8N1, RydeXPins::RADXA_UART_RX, RydeXPins::RADXA_UART_TX);
 
+    pinMode(RydeXPins::RADXA_UART_TX, INPUT);
     pinMode(RydeXPins::RADXA_5V_EN, OUTPUT);
     digitalWrite(RydeXPins::RADXA_5V_EN, LOW);
 
@@ -81,69 +109,26 @@ void setup() {
     setBacklightPercent(0);
 
     Wire.begin(RydeXPins::I2C_SDA, RydeXPins::I2C_SCL, 400000);
-    transitionTo(PowerState::SLEEP_WAIT_IGN);
 }
 
 void loop() {
     const uint32_t now = millis();
     const float ignV = readVoltage(RydeXPins::IGN_12V_ADC, RydeXPins::IGN_DIV_RATIO);
     const float batV = readVoltage(RydeXPins::VBAT_ADC, RydeXPins::VBAT_DIV_RATIO);
-    const bool ignOn = (ignV >= RydeXPins::IGN_ON_VOLTS);
-    const bool sbcAlive = (digitalRead(RydeXPins::SYS_ALIVE) == HIGH);
+    const bool sbcAlive = radxaPowered && (digitalRead(RydeXPins::SYS_ALIVE) == HIGH);
 
-    switch (state) {
-        case PowerState::SLEEP_WAIT_IGN:
-            digitalWrite(RydeXPins::RADXA_5V_EN, LOW);
-            digitalWrite(RydeXPins::SHUTDOWN_REQ, LOW);
-            setBacklightPercent(0);
-            if (ignOn) {
-                digitalWrite(RydeXPins::RADXA_5V_EN, HIGH);
-                setBacklightPercent(85);
-                transitionTo(PowerState::BOOTING_SBC);
-            }
-            break;
+    power.step(now, {ignV >= RydeXPins::IGN_ON_VOLTS, sbcAlive, powerButtonHeld(), batV});
 
-        case PowerState::BOOTING_SBC:
-            if (!ignOn) {
-                transitionTo(PowerState::GRACE_STOP);
-            } else if (sbcAlive || (now - stateEnteredMs) > 25000) {
-                transitionTo(PowerState::RUNNING);
-            }
-            break;
+    setRadxaPower(power.radxaOn());
+    digitalWrite(RydeXPins::SHUTDOWN_REQ, power.shutdownReq() ? HIGH : LOW);
+    if (power.backlightPct() != currentBacklightPct) setBacklightPercent(power.backlightPct());
+    setBoost(power.boostOn(), now);  // Last: with the key OFF this can cut our own supply
 
-        case PowerState::RUNNING:
-            if (!ignOn) {
-                setBacklightPercent(35); // Dim screen to save LiPo during traffic stops
-                transitionTo(PowerState::GRACE_STOP);
-            }
-            break;
-
-        case PowerState::GRACE_STOP:
-            if (ignOn) {
-                setBacklightPercent(85);
-                transitionTo(PowerState::RUNNING);
-            } else if ((now - stateEnteredMs) >= GRACE_TIMEOUT_MS) {
-                digitalWrite(RydeXPins::SHUTDOWN_REQ, HIGH);
-                transitionTo(PowerState::SHUTTING_DOWN);
-            }
-            break;
-
-        case PowerState::SHUTTING_DOWN:
-            if ((!sbcAlive && (now - stateEnteredMs) > 3000) ||
-                (now - stateEnteredMs) >= SHUTDOWN_TIMEOUT_MS) {
-                digitalWrite(RydeXPins::RADXA_5V_EN, LOW);
-                digitalWrite(RydeXPins::SHUTDOWN_REQ, LOW);
-                setBacklightPercent(0);
-                transitionTo(PowerState::SLEEP_WAIT_IGN);
-            }
-            break;
-    }
-
-    if ((now - lastTelemetryMs) >= TELEMETRY_PERIOD_MS) {
+    if (radxaPowered && (now - lastTelemetryMs) >= TELEMETRY_PERIOD_MS) {
         lastTelemetryMs = now;
         Serial1.printf(
             "{\"state\":\"%s\",\"ign_v\":%.2f,\"bat_v\":%.2f,\"bl_pct\":%u,\"sbc_alive\":%d}\n",
-            stateName(state), ignV, batV, currentBacklightPct, sbcAlive ? 1 : 0);
+            stateName(power.state), ignV, batV, currentBacklightPct, sbcAlive ? 1 : 0);
     }
 
     delay(20);

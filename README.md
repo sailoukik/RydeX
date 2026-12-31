@@ -14,7 +14,7 @@ Riding an ADV dual-sport like the XPulse 200 4V in harsh afternoon sun and rough
 ## Target Vehicle & Locked Architecture
 
 * **Motorcycle:** 2026 Hero XPulse 200 4V (Industrial Grey)
-* **Power Input:** Ignition-switched **12V** accessory rail (`LMR33630` 36V-rated 12V→5V 3A buck + `SMBJ24A` TVS + reverse-polarity protection) + `BQ24075` 2000 mAh LiPo backup for traffic stops and clean Linux shutdown
+* **Power Input:** Ignition-switched **12V** accessory rail (`LMR33630` 36V-rated 12V→5V 3A buck + `SMCJ18CA` TVS + reverse-polarity protection) + `BQ24075` 2000 mAh LiPo backup for traffic stops and clean Linux shutdown
 * **Display [LOCKED]:** **DWIN `LI80480C050HA9098`** — **5.0" 800×480 900-nit Non-Touch IPS TFT** (40-pin Parallel RGB, `ST7262`) + 35 mm deep sun hood + matte anti-glare film
 * **Main Brain [LOCKED]:** **Radxa Zero 3W (2 GB / 4 GB RAM)** running Linux + **Organic Maps / Navit** (100% phone-free offline India maps, POI search, turn-by-turn routing & rerouting) + **1080p MIPI-CSI Dashcam** + Bluetooth helmet voice turns
 * **Display Bridge:** Onboard **TI `TFP401APZP`** HDMI-to-24-bit-RGB converter on the custom RydeX carrier PCB

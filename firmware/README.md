@@ -7,7 +7,9 @@ RydeX splits software across two layers: the **bare-metal `ESP32-C3` Supervisor*
 ## 1. `ESP32-C3` Supervisor Firmware (`firmware/supervisor-esp32c3/`)
 Built with **PlatformIO / ESP-IDF**:
 * **Power & Ignition FSM:**
-  * Monitors `12V_IGN_SENSE`, `BQ24075` status, and battery voltage.
+  * Monitors `12V_IGN_SENSE`, the power button and battery voltage.
+  * Runs from the LiPo without the bike when the power button is held, and shuts down cleanly on a low battery.
+  * Test the logic on a PC with `firmware/supervisor-esp32c3/tests/run.sh`.
   * Manages short-stop LiPo grace timer (`120 s`), clean `SHUTDOWN_REQ` → `SYS_ALIVE` Linux poweroff handshake, and `TPS22965` power rail cutoff.
 * **Backlight & Light Sensor:**
   * Polls `VEML7700` and drives `TPS61165` (`20 kHz` PWM) immediately on boot for glare-free day/night brightness.

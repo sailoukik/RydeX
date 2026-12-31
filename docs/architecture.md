@@ -7,9 +7,9 @@
           │
   (3A Fuse + SMCJ18CA TVS + Reverse-Polarity FET)
           │
-   [LMR33630 12V→5V 3A] ──┬──────────────────────────► [TPS2121 5V Mux]   (proposed, see
+   [LMR33630 12V→5V 3A] ──┬──────────────────────────► [TPS2121 5V Mux]   (details:
                           ▼                                ▲      │        power-budget.md §4)
-                   [BQ24075 Charger] ─► [2000mAh LiPo] ─► [TPS61235P Boost]
+[USB-C / Solar] ─► [BQ24075 Charger] ─► [2000mAh LiPo] ─► [TPS61235P Boost]
                                                                   │
                                     ┌──────── 5V_SYS ─────────────┘
          ┌──────────────────────────┼──────────────────────────┐

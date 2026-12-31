@@ -96,9 +96,12 @@
 
 ---
 
-### 2026-12-31 — Power Tree Redesign (Proposed)
+### 2026-12-31 — Power Tree Redesign (Approved)
 * **5V after key-off:** a `TPS61235P` boost from the LiPo and a `TPS2121` switch hold the Radxa at 5V. The charger no longer carries the ride load.
 * **Surge clamp:** `SMBJ24A` (38.9V) could exceed the buck's 38V limit. Replaced by `SMCJ18CA` (29.2V) with a 60V reverse-polarity FET.
 * **UART pins:** GNSS on Radxa pins 16/18, supervisor on 32/33. The previously listed pins 11/13 have no UART.
 * **Hidden battery drain:** the battery-sense divider would have emptied a parked LiPo in about 90 days. Parked drain is now about 43 µA on paper.
 * Paper design only, checked against datasheets. Not simulated or built.
+* **USB-C / solar charging:** a second `TPS2121` lets a folding solar panel, power bank or wall charger top up the LiPo at about 2 W. The bike stays the main source.
+* **Power button:** starts RydeX from its own battery when the bike is off or dead.
+* **Supervisor firmware** now follows this design: full power-off after shutdown, battery mode and low-battery shutdown. The power logic has PC tests; nothing has run on a real ESP32-C3.

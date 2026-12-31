@@ -46,7 +46,7 @@ class LinkTest(unittest.TestCase):
         link = SupervisorLink(path)
         self.addCleanup(link.close)
         self.assertEqual(link.poll(), [])  # not plugged in yet
-        for state in (b"GRACE_STOP", b"RUNNING"):
+        for state in (b"GRACE_STOP", b"BATTERY_RUN", b"RUNNING"):
             master, slave = pty.openpty()
             os.symlink(os.ttyname(slave), path)
             link._port._retry_at = 0

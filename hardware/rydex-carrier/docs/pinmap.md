@@ -17,7 +17,7 @@ Strapping pins (`IO2`, `IO8`, `IO9`) are intentionally kept pulled HIGH at boot 
 | **22** | `IO8` *(Strapping)* | `I2C_SCL` | Output (`4.7k` PU to `+3V3`) | Shared 400 kHz sensor/expander I2C SCL |
 | **23** | `IO9` *(Strapping)* | `ESP_BOOT` | Input (`10k` PU + Tactile to GND) | USB DFU / boot button |
 | **12** | `IO0` (`ADC1_0`) | `IGN_12V_ADC` | Analog In (`28.7k / 5.49k + 100nF`) | Switched `+12V` ignition sense |
-| **13** | `IO1` (`ADC1_1`) | `VBAT_ADC` | Analog In (`1M / 1M + 100nF`, **proposed**) | 1S LiPo backup voltage monitor |
+| **13** | `IO1` (`ADC1_1`) | `VBAT_ADC` | Analog In (`1M / 1M + 100nF`) | 1S LiPo backup voltage monitor |
 | **6** | `IO3` | `RADXA_5V_EN` | Output (`100k` PD to GND) | Enables `TPS22965` (`U_SW`) 5V to Radxa |
 | **18** | `IO4` | `BUZZER_PWM` | Output (`10k` PD + NPN/FET) | Turn chimes, TPMS warning, Crash-SOS |
 | **19** | `IO5` | `BL_PWM` | Output (`10k` PD) | `20 kHz` PWM to `TPS61165` CTRL pin |
@@ -74,13 +74,23 @@ Configured for **1-pixel/clock (`PIXS` = LOW)**, **24-bit RGB888**, **falling/ri
 | **MEMSIC `MMC5603NJ`** | `C404328` | 3-axis Magnetometer | Compass heading at stops |
 | **Bosch `BME280`** | `C92489` | Barometer / Temp | Climb gradient % & altitude |
 | **Vishay `VEML7700-TT`** | `C1850416` | Ambient Light Sensor | Auto day/night backlight lux |
-| **I2C GPIO Expander** (`TCA9534PWR`) | `C783615` | Digital I/O | 4× Thumb-Pod buttons, `TFP401_SCDT`, `AUX_FOG_EN`, `BOOST_EN` (`100k` PD). Not `PCF8574`: its pins start HIGH |
+| **I2C GPIO Expander** (`TCA9534PWR`) | `C783615` | Digital I/O | 4× Thumb-Pod buttons, `TFP401_SCDT`, see below. Not `PCF8574`: its pins start HIGH |
 
 *(Note: `AT24C02` (`C688857`) sits on the dedicated HDMI DDC I2C lines (`SCL`/`SDA` to Radxa Micro-HDMI) pre-programmed with `800×480@60Hz` EDID so Radxa outputs exact panel timing automatically.)*
 
+### `TCA9534PWR` pins (address `0x20`, `A0..A2` = `GND`)
+
+| Pin | Net | Direction |
+| :---: | :--- | :--- |
+| `P0–P3` | Thumb-pod UP, DOWN, ACTION, BACK | Input |
+| `P4` | `TFP401_SCDT` | Input |
+| `P5` | `AUX_FOG_EN` | Output (`100k` PD) |
+| `P6` | `BOOST_EN` | Output (`100k` PD) |
+| `P7` | `PWR_BTN` | Input, HIGH while held (`10k` series, `100k` PD) |
+
 ---
 
-## 4. Radxa Zero 3W 40-Pin Header (PROPOSED, awaiting review)
+## 4. Radxa Zero 3W 40-Pin Header (APPROVED 2026-12-31)
 
 Checked against the Radxa Zero 3W product brief. All GPIO is 3.3V.
 

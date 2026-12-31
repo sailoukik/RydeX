@@ -27,8 +27,9 @@ module VBatSenseDivider:
     div = new VDivLowPassFilter
     div.v_in = 4.2V +/- 1%
     div.v_out = 2.1V +/- 5%
-    div.i_q = 50uA to 1mA
-    div.cutoff_frequency = 20Hz to 1kHz
+    # Always connected to the LiPo, so about 1M / 1M to avoid draining it when parked.
+    div.i_q = 1.5uA to 3uA
+    div.cutoff_frequency = 1Hz to 10Hz
 
     power_vbat ~ div.power
     div.output ~ adc_out

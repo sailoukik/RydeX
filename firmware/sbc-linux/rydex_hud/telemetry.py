@@ -10,7 +10,8 @@ from typing import NamedTuple
 
 from .serial_port import SerialPort
 
-STATES = {"SLEEP_WAIT_IGN", "BOOTING_SBC", "RUNNING", "GRACE_STOP", "SHUTTING_DOWN"}
+STATES = {"SLEEP_WAIT_IGN", "BOOTING_SBC", "RUNNING", "GRACE_STOP", "BATTERY_RUN",
+          "SHUTTING_DOWN"}
 MAX_LINE = 512
 STALE_AFTER_S = 1.5  # six missed 4 Hz frames
 

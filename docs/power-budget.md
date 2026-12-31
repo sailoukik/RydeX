@@ -16,6 +16,9 @@ Because RydeX runs a **Radxa Zero 3W**, a **TFP401A HDMI→RGB bridge**, and a *
 
 ---
 
+
+> **Battery mode:** the power button runs RydeX from the LiPo alone, for roughly 1.2 hours. It shuts down cleanly when the LiPo falls below 3.4V.
+
 ## 2. Motorcycle 12V Transient Protection Stage
 
 A single-cylinder 200cc motorcycle rail sees starter sags, stator ripple, and inductive load dumps:
@@ -42,20 +45,22 @@ Never yank power from a Linux SBC mid-write. `ESP32-C3` runs a strict power stat
    * `ESP32-C3` drives `SHUTDOWN_REQ = HIGH` to Radxa GPIO.
    * Linux runs `systemctl poweroff` (~6–10 s), dropping `SYS_ALIVE`.
    * `ESP32-C3` waits for `SYS_ALIVE = LOW` (or 20 s safety timeout), disables `RADXA_5V_EN`, turns off backlight, then clears `BOOST_EN`. The whole board, including the `ESP32-C3`, loses power. The next key ON starts it again.
-   * With park-sentry armed, `BOOST_EN` stays on and the `ESP32-C3` sleeps instead (rough estimate 1–2 mA from the LiPo, to be measured).
+   * With park-sentry armed (not written yet), `BOOST_EN` stays on and the `ESP32-C3` sleeps instead (rough estimate 1–2 mA from the LiPo, to be measured).
 
 ---
 
-## 4. Power Tree Design (PROPOSED, awaiting review)
+## 4. Power Tree Design (APPROVED 2026-12-31)
 
 Figures come from the current TI, u-blox and Radxa documents unless noted. Nothing here has been built or simulated.
 
 ```text
-+12V ─ 3A fuse ─ SMCJ18CA ─ AO4421 ─ LMR33630 ─► 5V_MAIN ─┬──────────────► TPS2121 IN1 ─┐
-                                                          └► BQ24075 (charge only)      ├─► 5V_SYS
-                                                                 │                      │
-                                         2000 mAh LiPo ◄────────►┴► TPS61235P ► IN2 ────┘
-                                                                    ▲ BOOST_EN
++12V ─ 3A fuse ─ SMCJ18CA ─ AO4421 ─ LMR33630 ─► 5V_MAIN ─┬─► TPS2121 #1 IN1 ──► 5V_SYS
+                                                          └─► TPS2121 #2 IN1 ─┐
+USB-C 5V (solar, power bank, charger) ──────────────────────► TPS2121 #2 IN2 ─┴─► BQ24075 ─► LiPo
+
+2000 mAh LiPo ─► TPS61235P 5.1V boost ─► TPS2121 #1 IN2
+                 ▲ BOOST_EN or power button
+
 5V_SYS ─┬► TPS22965 ► Radxa      (RADXA_5V_EN)
         ├► TPS61165 ► backlight
         └► MP2162 ► 3V3 ─┬► ESP32-C3, sensors, expander
@@ -73,6 +78,7 @@ LiPo ► XC6206 3.0V ► MAX-M10S V_BCKP (always on)
 | `TPS2121` `PR1` (from `5V_MAIN`) | `20.5k / 10k` | Switches to battery at about 4.5V |
 | `TPS2121` `CP2` (from boost) | `24.9k / 10k` | About 63 mV worst-case margin against false switching, comparator offset is 40 mV maximum |
 | `TPS2121` `ILM` | `30.1k` | About 3.5A limit |
+| `BQ24075` `TMR` | `68k` | About 9 h charge limit (6.8 h minimum). The 5 h default is too short for 2000 mAh at 0.4A |
 | `BQ24075` `ISET` / `ILIM` | `2.2k` / `2.0k` | 0.40A charge, 0.8A input limit (`EN2`=1, `EN1`=0, `SYSOFF`=0) |
 
 * **Load check:** peak without charging is 6.75W. Riding, the buck supplies about 1.7A of its 3A, including charging. On battery the LiPo supplies up to about 2.3A at 3.3V.
@@ -94,7 +100,26 @@ LiPo ► XC6206 3.0V ► MAX-M10S V_BCKP (always on)
 * **Parked drain** is then about 43 µA in total: GNSS backup, charger, divider, LDO and boost.
 * **The `TFP401A` draws up to 10 mA even in power-down**, so `TPS22918` switches it off with the Radxa. This also keeps the GNSS from driving a powered-off Radxa.
 
-### 4.5 Still open
+### 4.5 USB-C / solar charging input
+* **The bike stays the main source.** USB-C 5V only charges the LiPo, at up to 0.4A (about 2 W). RydeX uses about 4.4 W while running, so this extends battery runtime but does not sustain it.
+* **Sources:** a folding solar panel with a regulated 5V USB output, a power bank or a wall charger. No built-in panel: a sun-hood-sized one would give an estimated 0.3–0.5 W.
+* **Second `TPS2121RUXR`** picks the charger's source and stops the bike and USB supplies feeding each other. The bike side wins whenever it is present.
+
+| Setting | Parts (1%) | Result |
+| :--- | :--- | :--- |
+| `IN1` / `IN2` | `5V_MAIN` / USB-C `VBUS` | `CP2` and `OV1` to `GND` |
+| `PR1` (from `5V_MAIN`) | `33k / 10k` | Uses the bike above about 4.6V |
+| `OV2` (from `VBUS`) | `46.4k / 10k` | Cuts off USB above about 6.0V. The part itself survives 24V |
+| `ILM` | `80.6k` | About 1.5A limit |
+| USB-C `CC1`, `CC2` | `5.1k` each to `GND` | Asks for plain 5V. Total draw stays under the 500 mA USB default |
+
+* **Weak sun:** the `BQ24075` lowers its charge current when its input sags to about 4.3V, so a weak panel charges slowly instead of collapsing.
+* **Power button (`PWR_BTN`):** starts RydeX from the LiPo with the bike off or its battery dead. Hold about a second to start, hold 1.5 s to shut down. It drives `TPS61235P` `EN` through a `BAT54C` together with `BOOST_EN`.
+* **Plugging in USB alone does not start RydeX.** That way an empty battery always gets the full charge current. For bench flashing, hold the button or use 12V.
+* **ESD part:** leave the `USBLC6-2SC6` `VBUS` pin on its own `100 nF`, not on `VBUS`, so a faulty charger cannot destroy it.
+
+### 4.6 Still open
 1. **Heat.** With a standard 10k NTC the charger stops at about 51°C, but many LiPo cells allow charging only up to 45°C. Choose a cell rated for hot charging, or shift the cutoff. This matters in a sealed box in the sun.
 2. **Bench tests before trusting it on the bike:** `5V_SYS` dip during switchover at full load, behaviour during cranking, and thermal rise.
-3. **After approval:** update `pins.h` (divider ratio), the supervisor firmware (`BOOST_EN`, power-off) and `power_sense.ato`. They still describe the old design.
+3. **Enclosure:** needs a sealed USB-C opening and a waterproof power button.
+4. **Not in firmware yet:** park-sentry, so the board always powers off fully when parked. `power_sense.ato` is updated but has not been compiled.
