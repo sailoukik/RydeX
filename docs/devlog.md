@@ -71,3 +71,11 @@
 * **Rerouting:** after 4 s more than 60 m off route, a new route is planned on a worker thread.
 * **Two-wheeler bans matter:** the first sample ride came from a car router and used the ORR, which OSM closes to motorcycles. It is now replanned with the motorcycle profile, and a test guards this. OSM tags can be incomplete, so road signs win.
 * **Keep-left:** a regional extract lacks India's border, and Valhalla then assumes right-hand traffic. The build adds a stand-in border to fix this.
+
+---
+
+### 2026-12-31 — Offline Place Search for the 4-Button Thumb Pod
+* **About 21,700 places** in a 4.6 MB database built from the offline map file itself, so no extra download.
+* **Go to menu:** nearest fuel, hospital, bike repair, food, police, ATM and hotel work while riding. Search by name uses a letter picker that only offers letters leading to real places.
+* **Safety choice:** search by name is locked above 5 km/h.
+* On the map page the ACTION button now opens this menu instead of play/pause.

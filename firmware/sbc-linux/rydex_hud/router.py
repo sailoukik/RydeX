@@ -120,6 +120,10 @@ class Navigator:
         self._off_since = None
         self._request(position, None)
 
+    def stop(self):
+        self.route = self.destination = self._job = self._off_since = None
+        self.error = ""
+
     def _request(self, position, heading):
         (end, name) = self.destination
         # A newer request simply replaces the older one; its result is ignored.

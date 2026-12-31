@@ -6,8 +6,8 @@ Matches the exact resolution of the DWIN LI80480C050HA9098 5.0" 900-nit IPS pane
 Controls (simulating the 4-button left-grip thumb pod):
   W / Up      : Zoom In / Menu Up
   S / Down    : Zoom Out / Menu Down
-  Space/Enter : Action (Play/Pause, Answer Call, Reset Fuel Trip on Telemetry)
-  Esc / B     : Cycle Page (MAP -> RALLY TELEMETRY -> MEDIA/BIKE)
+  Space/Enter : Action (Destination menu on the map, Play/Pause elsewhere, Answer Call)
+  Esc / B     : Back in the menu, otherwise Cycle Page (MAP -> TELEMETRY -> MEDIA)
   D           : Toggle Sun Day / Night Mode
 
 The map is real offline OpenStreetMap data (tools/fetch_map.sh) and the ride is a
@@ -18,6 +18,7 @@ RPM, gear, TPMS, lean, music and calls are still simulated.
 import argparse
 import math
 import signal
+import sqlite3
 import sys
 import time
 from pathlib import Path
@@ -29,8 +30,10 @@ from PySide6.QtWidgets import (
     QSlider, QPushButton, QCheckBox, QGroupBox
 )
 
-from rydex_hud.geo import angle_diff
+from rydex_hud.geo import angle_diff, bearing_deg
 from rydex_hud.map_render import MAX_ZOOM, MIN_ZOOM, MapRenderer
+from rydex_hud.menu import STOP_NAVIGATION, DestinationMenu
+from rydex_hud.places import Place, Places
 from rydex_hud.pmtiles import PMTiles
 from rydex_hud.route import Route
 from rydex_hud.router import Navigator, NoRoute, Router
@@ -77,6 +80,7 @@ class RydeXScreen(QWidget):
         self.zoom = 15.5
         self.ride_path = route   # what the simulated bike rides; may leave the route
         self.ride_m = 0.0
+        self.menu = None         # DestinationMenu when place search is available
         self.nav_note = ""       # "Finding route..." or why planning failed
         self.progress = None
         self.lat, self.lon, self.heading = 17.3616, 78.4747, 0.0
@@ -158,6 +162,9 @@ class RydeXScreen(QWidget):
 
         # Bottom persistent media / control hint bar
         self._draw_bottom_bar(p, card, border, fg, sub, accent)
+
+        if self.menu and self.menu.is_open and self.page == 0:
+            self._draw_menu(p, bg, card, border, fg, sub, accent)
 
         # Incoming call overlay
         if self.incoming_call:
@@ -270,6 +277,74 @@ class RydeXScreen(QWidget):
             p.drawPolyline([QPointF(-11, -15), QPointF(0, -26), QPointF(11, -15)])
         p.restore()
 
+    def _draw_menu(self, p, bg, card, border, fg, sub, accent):
+        m = self.menu
+        p.fillRect(0, 0, 800, 434, bg)
+        p.setPen(accent)
+        p.setFont(QFont("Sans", 16, QFont.Bold))
+        p.drawText(24, 38, m.title)
+        p.setPen(QColor("#DC2626") if m.notice else sub)
+        p.setFont(QFont("Sans", 12, QFont.Bold))
+        p.drawText(QRect(300, 14, 476, 34), Qt.AlignRight | Qt.AlignVCenter,
+                   m.notice or f"{m.index + 1} / {len(m.items)}")
+        if m.state == "letters":
+            self._draw_letters(p, card, border, fg, sub, accent)
+            return
+        rows = 6
+        first = max(0, min(m.index - rows // 2, len(m.items) - rows))
+        for i, item in enumerate(m.items[first:first + rows], first):
+            y = 58 + (i - first) * 62
+            chosen = i == m.index
+            p.setBrush(accent if chosen else card)
+            p.setPen(QPen(accent if chosen else border, 2))
+            p.drawRoundedRect(18, y, 764, 55, 10, 10)
+            p.setPen(QColor("#FFFFFF") if chosen else fg)
+            self._draw_row(p, item, QRect(36, y, 728, 55), 19)
+
+    def _draw_row(self, p, item, box, size):
+        p.setFont(QFont("Sans", size, QFont.Bold))
+        width = box.width()
+        if isinstance(item, Place):
+            brg = bearing_deg(self.lat, self.lon, item.lat, item.lon)
+            side = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")[round(brg / 45) % 8]
+            where = f"{format_distance(item.dist)} {side}"
+            p.drawText(box, Qt.AlignRight | Qt.AlignVCenter, where)
+            width -= p.fontMetrics().horizontalAdvance(where) + 20
+            item = item.name
+        p.drawText(QRect(box.x(), box.y(), width, box.height()), Qt.AlignLeft | Qt.AlignVCenter,
+                   p.fontMetrics().elidedText(item, Qt.ElideRight, width))
+
+    def _draw_letters(self, p, card, border, fg, sub, accent):
+        m = self.menu
+        p.setBrush(card)
+        p.setPen(QPen(border, 2))
+        p.drawRoundedRect(18, 58, 764, 60, 10, 10)
+        p.setPen(fg)
+        p.setFont(QFont("Sans", 24, QFont.Bold))
+        p.drawText(QRect(36, 58, 728, 60), Qt.AlignVCenter, m.typed.upper().replace(" ", "\u2423") + "_")
+        # Letter wheel: the current choice is large, its neighbours show what is next.
+        n = len(m.items)
+        for step in range(-2, 3):
+            if 2 * abs(step) > n or (2 * step == -n):
+                continue  # a short list must not show one item twice
+            item = m.items[(m.index + step) % n]
+            box = QRect(18, 246 + step * 62 - 29, 180, 58)
+            if step == 0:
+                p.setBrush(accent)
+                p.setPen(Qt.NoPen)
+                p.drawRoundedRect(box, 10, 10)
+            p.setPen(QColor("#FFFFFF") if step == 0 else sub)
+            p.setFont(QFont("Sans", 28 if step == 0 else 18, QFont.Bold))
+            p.drawText(box, Qt.AlignCenter, "SPACE" if item == " " else item.upper())
+        p.setPen(fg)
+        for i, place in enumerate(m.preview[:5]):
+            self._draw_row(p, place, QRect(224, 128 + i * 58, 550, 52), 15)
+        if not m.typed:
+            p.setPen(sub)
+            p.setFont(QFont("Sans", 14))
+            p.drawText(QRect(224, 128, 550, 200), Qt.AlignCenter | Qt.TextWordWrap,
+                       "UP / DOWN to pick a letter, ACTION to add it.\nOK shows the matches.")
+
     def _draw_telemetry_page(self, p, card, border, fg, sub, accent):
         p.setPen(fg)
         p.setFont(QFont("Sans", 16, QFont.Bold))
@@ -374,7 +449,12 @@ class RydeXScreen(QWidget):
             f"● {name}" if i == self.page else name for i, name in enumerate(pages)
         ))
         p.setPen(sub)
-        p.drawText(435, 462, "W/S: Zoom  •  Space: Play/Pause  •  B: Page  •  D: Sun")
+        if self.menu and self.page == 0:
+            hint = ("W/S: Move  •  Space: Select  •  B: Back" if self.menu.is_open
+                    else "W/S: Zoom  •  Space: Go to...  •  B: Page  •  D: Sun")
+        else:
+            hint = "W/S: Zoom  •  Space: Play/Pause  •  B: Page  •  D: Sun"
+        p.drawText(435, 462, hint)
 
     def _draw_call_overlay(self, p, accent):
         p.setBrush(QBrush(QColor("#111827")))
@@ -458,11 +538,11 @@ class SimulatorWindow(QWidget):
         btn_wrong.setEnabled(nav is not None)
         pv.addWidget(btn_wrong)
 
-        btn_page = QPushButton("Thumb Pod: BACK (Switch Page)")
-        btn_page.clicked.connect(self.next_page)
+        btn_page = QPushButton("Thumb Pod: BACK")
+        btn_page.clicked.connect(self.back_press)
         pv.addWidget(btn_page)
 
-        btn_act = QPushButton("Thumb Pod: ACTION (Play/Pause)")
+        btn_act = QPushButton("Thumb Pod: ACTION")
         btn_act.clicked.connect(self.action_press)
         pv.addWidget(btn_act)
 
@@ -501,6 +581,41 @@ class SimulatorWindow(QWidget):
         s.power_state, s.ign_on = state, ign_on
         s.update()
 
+    def _menu_open(self):
+        s = self.screen
+        return s.page == 0 and s.menu is not None and s.menu.is_open
+
+    def back_press(self):
+        if self._menu_open():
+            self.screen.menu.back()
+            self.screen.update()
+        else:
+            self.next_page()
+
+    def up_down(self, step):
+        """step: -1 for UP, +1 for DOWN."""
+        s = self.screen
+        if self._menu_open():
+            s.menu.move(step)
+        else:
+            s.zoom = max(MIN_ZOOM, min(MAX_ZOOM, s.zoom - step * 0.5))
+        s.update()
+
+    def _menu_action(self):
+        s = self.screen
+        if not s.menu.is_open:
+            s.menu.open(s.lat, s.lon, self.nav.destination is not None)
+            return
+        choice = s.menu.action(s.speed_kmh)
+        if choice is None:
+            return
+        # The simulated bike keeps riding its old road until a new route arrives.
+        s.route = s.progress = None
+        if choice == STOP_NAVIGATION:
+            self.nav.stop()
+        else:
+            self.nav.go_to((s.lat, s.lon), (choice.lat, choice.lon), choice.name)
+
     def next_page(self):
         self.screen.page = (self.screen.page + 1) % 3
         self.screen.update()
@@ -508,6 +623,8 @@ class SimulatorWindow(QWidget):
     def action_press(self):
         if self.screen.incoming_call:
             self.screen.incoming_call = False
+        elif self.screen.page == 0 and self.screen.menu:
+            self._menu_action()
         else:
             self.screen.music_playing = not self.screen.music_playing
         self.screen.update()
@@ -535,6 +652,8 @@ class SimulatorWindow(QWidget):
         off = bool(s.progress and s.progress.off_route)
         if nav.update((s.lat, s.lon), s.heading, off):
             s.follow(nav.route)
+        if s.menu:
+            s.menu.lock_if_moving(s.speed_kmh)
         s.nav_note = "Finding a route..." if nav.planning else nav.error
 
     def wrong_turn(self):
@@ -550,14 +669,18 @@ class SimulatorWindow(QWidget):
                 continue
 
     def keyPressEvent(self, e):
-        k = e.key()
-        if k in (Qt.Key_W, Qt.Key_Up):
-            self.screen.zoom = min(MAX_ZOOM, self.screen.zoom + 0.5)
+        k, menu = e.key(), self.screen.menu
+        if self._menu_open() and menu.state == "letters" and (
+                k == Qt.Key_Backspace or (e.text() and e.text().isalnum())):
+            # Bench shortcut: spell with the PC keyboard instead of the picker.
+            menu.delete() if k == Qt.Key_Backspace else menu.type(e.text().lower())
+        elif k in (Qt.Key_W, Qt.Key_Up):
+            self.up_down(-1)
         elif k in (Qt.Key_S, Qt.Key_Down):
-            self.screen.zoom = max(MIN_ZOOM, self.screen.zoom - 0.5)
+            self.up_down(1)
         elif k in (Qt.Key_B, Qt.Key_Escape):
-            self.next_page()
-        elif k in (Qt.Key_Space, Qt.Key_Return):
+            self.back_press()
+        elif k in (Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter):
             self.action_press()
         elif k == Qt.Key_D:
             self.screen.day_mode = not self.screen.day_mode
@@ -618,6 +741,11 @@ def main():
     if not route:
         s.lat, s.lon = args.start
         s.nav_note = nav.error if nav else ""
+    if nav:
+        try:
+            s.menu = DestinationMenu(Places(args.map.with_suffix(".places.sqlite")))
+        except sqlite3.Error as exc:
+            print(f"Place search is off, run tools/build_places.py: {exc}", file=sys.stderr)
     if args.screenshot:
         win.timer.stop()
         code = 0 if s.grab().save(str(args.screenshot)) else 1
