@@ -11,7 +11,8 @@ Controls (simulating the 4-button left-grip thumb pod):
   D           : Toggle Sun Day / Night Mode
 
 The map is real offline OpenStreetMap data (tools/fetch_map.sh) and the ride is a
-replay along the planned route or a GPX file. With --serial the power state comes from the ESP32-C3.
+replay along the planned route or a GPX file. With --gps the position is real, from
+a GPS receiver. With --serial the power state comes from the ESP32-C3.
 RPM, gear, TPMS, lean, music and calls are still simulated.
 """
 
@@ -31,6 +32,7 @@ from PySide6.QtWidgets import (
 )
 
 from rydex_hud.geo import angle_diff, bearing_deg
+from rydex_hud.gps import GpsLog, GpsReceiver, GpsTracker
 from rydex_hud.map_render import MAX_ZOOM, MIN_ZOOM, MapRenderer
 from rydex_hud.menu import STOP_NAVIGATION, DestinationMenu
 from rydex_hud.places import Place, Places
@@ -43,6 +45,7 @@ HERE = Path(__file__).resolve().parent
 CHARMINAR, ANANTHAGIRI = (17.3616, 78.4747), (17.3120, 77.8630)
 FRAME_MS = 66            # ~15 fps, enough for a map
 GRACE_S = 120            # must match GRACE_TIMEOUT_MS in the supervisor firmware
+SNAP_M = 20.0            # show the bike on the route line when GPS is this close to it
 BIKE_ANCHOR = QPointF(430, 315)
 # Turn card, speed pill, status strip, attribution and the bike arrow
 MAP_RESERVED = (QRect(14, 14, 300, 96), QRect(14, 336, 170, 88), QRect(545, 14, 241, 44),
@@ -85,6 +88,8 @@ class RydeXScreen(QWidget):
         self.progress = None
         self.lat, self.lon, self.heading = 17.3616, 78.4747, 0.0
         self.avg_kmh = 45.0
+        self.gps_ok = None       # None = simulated position, otherwise "signal is live"
+        self.now = time.time     # replaced by satellite time when GPS is used
         self.link_ok = None      # None = no supervisor configured
         self.power_state = "RUNNING"
 
@@ -114,20 +119,41 @@ class RydeXScreen(QWidget):
             self.ride_m = min(self.ride_path.length, self.ride_m + self.speed_kmh / 3.6 * dt)
             self.avg_kmh += (self.speed_kmh - self.avg_kmh) * min(1.0, dt / 60.0)
         self.lat, self.lon, bearing = self.ride_path.at(self.ride_m)
+        self._turn_to(bearing, dt)
+        self._update_progress()
+
+    def _turn_to(self, bearing, dt):
         # Ease into turns instead of snapping the whole map round.
         turn = angle_diff(bearing, self.heading)
         self.heading = (self.heading + turn * (min(1.0, dt * 4) if dt else 1.0)) % 360
+
+    def _update_progress(self):
         if self.route:
             self.progress = self.route.progress(self.lat, self.lon,
                                                 self.progress and self.progress.dist)
+
+    def ride_gps(self, pos, dt):
+        """Show a real GPS position, pulled onto the route line when it is close."""
+        self.lat, self.lon, bearing = pos.lat, pos.lon, pos.heading
+        self.speed_kmh = round(pos.speed_kmh)
+        if pos.speed_kmh > 5:
+            self.avg_kmh += (pos.speed_kmh - self.avg_kmh) * min(1.0, dt / 60.0)
+        self._update_progress()
+        if self.progress and self.progress.offset < SNAP_M:
+            lat, lon, along = self.route.at(self.progress.dist)
+            if abs(angle_diff(along, bearing)) < 45:
+                self.lat, self.lon, bearing = lat, lon, along
+        self._turn_to(bearing, dt)
 
     def follow(self, route):
         """Switch guidance (and the simulated rider) to a newly planned route."""
         self.route = self.ride_path = route
         self.progress = None
-        if route:
+        if route and self.gps_ok is None:
             self.ride_m = route.progress(self.lat, self.lon).dist
             self.ride(0.0)
+        else:
+            self._update_progress()
 
     def paintEvent(self, _event):
         p = QPainter(self)
@@ -211,10 +237,11 @@ class RydeXScreen(QWidget):
         p.drawText(92, 392, "km/h")
         p.setPen(accent)
         p.setFont(QFont("Sans", 18, QFont.Bold))
-        p.drawText(142, 376, f"G{self.gear}")
+        live = self.gps_ok is not None  # gear, RPM and temperature are still simulated
+        p.drawText(142, 376, "" if live else f"G{self.gear}")
         p.setPen(sub)
         p.setFont(QFont("Sans", 10))
-        p.drawText(26, 414, f"{self.rpm} RPM  •  {self.eng_temp_c}°C")
+        p.drawText(26, 414, "GPS speed" if live else f"{self.rpm} RPM  •  {self.eng_temp_c}°C")
 
     def _draw_turn_card(self, p, card, accent):
         pr = self.progress
@@ -236,6 +263,8 @@ class RydeXScreen(QWidget):
         else:
             big = format_distance(pr.to_next)
             small = pr.next.text if pr.next else "Follow the route"
+        if self.gps_ok is False:
+            small = "GPS signal lost"
         self._draw_turn_icon(p, turn)
 
         p.setPen(QColor("#F8FAFC"))
@@ -249,7 +278,7 @@ class RydeXScreen(QWidget):
             left = self.route.seconds * pr.remaining / self.route.length
         else:
             left = pr.remaining / (max(15.0, self.avg_kmh) / 3.6)
-        eta = time.localtime(time.time() + left)
+        eta = time.localtime(self.now() + left)
         p.drawText(95, 98, f"ETA {time.strftime('%H:%M', eta)}  •  {pr.remaining / 1000:.1f} km")
 
     @staticmethod
@@ -432,6 +461,10 @@ class RydeXScreen(QWidget):
         p.setPen(fg)
         p.setFont(QFont("Sans", 10, QFont.Bold))
         tpms_ok = (self.tpms_f_psi >= 20 and self.tpms_r_psi >= 22)
+        if self.gps_ok is not None:
+            p.setPen(QColor("#15803D") if self.gps_ok else QColor("#DC2626"))
+            p.drawText(712, 41, "GPS")
+            p.setPen(fg)
         volts = "NO LINK" if self.link_ok is False else f"{self.ign_v:.1f}V"
         p.drawText(558, 41, f"{volts}  |  {self.tpms_f_psi:.0f}/{self.tpms_r_psi:.0f} PSI")
         p.setBrush(QBrush(QColor("#22C55E") if tpms_ok and self.link_ok is not False else QColor("#EF4444")))
@@ -484,10 +517,12 @@ class RydeXScreen(QWidget):
 
 
 class SimulatorWindow(QWidget):
-    def __init__(self, renderer=None, route=None, map_error="", link=None, nav=None):
+    def __init__(self, renderer=None, route=None, map_error="", link=None, nav=None, gps=None):
         super().__init__()
         self.link = link
         self.nav = nav
+        self.gps, self.tracker = gps, GpsTracker()
+        self.start_to = None     # (lat, lon), name: planned at the first GPS fix
         self.setWindowTitle("RydeX 800x480 Simulator (2026 XPulse 200 4V)")
         root = QHBoxLayout(self)
 
@@ -503,6 +538,7 @@ class SimulatorWindow(QWidget):
         sl_speed.setRange(0, 125)
         sl_speed.setValue(64)
         sl_speed.valueChanged.connect(self._on_speed)
+        sl_speed.setEnabled(gps is None)
         pv.addWidget(self.lbl_speed)
         pv.addWidget(sl_speed)
 
@@ -535,7 +571,7 @@ class SimulatorWindow(QWidget):
 
         btn_wrong = QPushButton("Take a wrong turn (test rerouting)")
         btn_wrong.clicked.connect(self.wrong_turn)
-        btn_wrong.setEnabled(nav is not None)
+        btn_wrong.setEnabled(nav is not None and gps is None)
         pv.addWidget(btn_wrong)
 
         btn_page = QPushButton("Thumb Pod: BACK")
@@ -603,6 +639,8 @@ class SimulatorWindow(QWidget):
 
     def _menu_action(self):
         s = self.screen
+        if not s.menu.is_open and self.gps and self.tracker.fix is None:
+            return  # nothing is "nearest" until we know where we are
         if not s.menu.is_open:
             s.menu.open(s.lat, s.lon, self.nav.destination is not None)
             return
@@ -642,19 +680,42 @@ class SimulatorWindow(QWidget):
             s.grace_sec = max(0.0, s.grace_sec - dt)
             if s.grace_sec == 0 and not self.link:
                 self._set_power("SHUTTING_DOWN", False)
-        s.ride(dt)
+        if self.gps:
+            self._read_gps(dt)
+        else:
+            s.ride(dt)
         if self.nav:
             self._navigate()
         s.update()
 
+    def _read_gps(self, dt):
+        s, tracker = self.screen, self.tracker
+        for fix in self.gps.poll():
+            tracker.update(fix)
+        s.gps_ok = tracker.live
+        pos = tracker.position()
+        if pos is None:
+            return
+        s.now = lambda: tracker.utc() or time.time()
+        s.ride_gps(pos, dt)
+        if self.start_to:
+            (to, name), self.start_to = self.start_to, None
+            self.nav.go_to((s.lat, s.lon), to, name)
+
     def _navigate(self):
         s, nav = self.screen, self.nav
-        off = bool(s.progress and s.progress.off_route)
+        # Without a signal the position is stale, so never replan from it.
+        off = bool(s.progress and s.progress.off_route and s.gps_ok is not False)
         if nav.update((s.lat, s.lon), s.heading, off):
             s.follow(nav.route)
         if s.menu:
             s.menu.lock_if_moving(s.speed_kmh)
-        s.nav_note = "Finding a route..." if nav.planning else nav.error
+        if self.gps and self.tracker.fix is None:
+            s.nav_note = "Waiting for GPS..."
+        elif s.gps_ok is False:
+            s.nav_note = "GPS signal lost"
+        else:
+            s.nav_note = "Finding a route..." if nav.planning else nav.error
 
     def wrong_turn(self):
         """Send the simulated rider down another road, about 1.5 km to the side."""
@@ -693,11 +754,14 @@ def main():
     ap.add_argument("--routing", type=Path, default=HERE / "maps/hyderabad-routing/tiles.tar")
     ap.add_argument("--from", dest="start", type=lat_lon, default=CHARMINAR,
                     metavar="LAT,LON", help="default: Charminar")
-    ap.add_argument("--to", type=lat_lon, default=ANANTHAGIRI,
-                    metavar="LAT,LON", help="default: Ananthagiri Hills")
+    ap.add_argument("--to", type=lat_lon, metavar="LAT,LON",
+                    help="default: Ananthagiri Hills, or nowhere with live GPS")
     ap.add_argument("--name", help="destination name to show")
     ap.add_argument("--gpx", type=Path, help="follow this GPX instead of planning a route")
     ap.add_argument("--serial", help="ESP32-C3 supervisor UART, e.g. /dev/ttyS4")
+    ap.add_argument("--gps", help="GPS receiver serial port, e.g. /dev/ttyS2")
+    ap.add_argument("--gps-baud", type=int, default=9600, choices=(4800, 9600, 38400, 57600, 115200))
+    ap.add_argument("--gps-log", type=Path, help="play back a recorded NMEA file as live GPS")
     ap.add_argument("--start-km", type=float, default=0.0, help="begin the replay this far along")
     ap.add_argument("--zoom", type=float, default=15.5)
     ap.add_argument("--page", type=int, choices=(0, 1, 2), default=0)
@@ -711,6 +775,14 @@ def main():
         renderer = MapRenderer(PMTiles(args.map), threaded=not args.screenshot)
     except (OSError, ValueError) as exc:
         map_error = f"No offline map\n{exc}\nRun tools/fetch_map.sh"
+    try:
+        gps = (GpsLog(args.gps_log) if args.gps_log
+               else GpsReceiver(args.gps, args.gps_baud) if args.gps else None)
+    except (OSError, ValueError) as exc:
+        ap.error(str(exc))
+    start_to = None
+    if gps is None and args.to is None:
+        args.to = ANANTHAGIRI
     route = nav = None
     gpx = args.gpx
     if not gpx:
@@ -718,22 +790,27 @@ def main():
             nav = Navigator(Router(args.routing))
         except (ImportError, OSError) as exc:
             print(f"Routing is off, using the sample ride (see README): {exc}", file=sys.stderr)
-            gpx = HERE / "routes/charminar-ananthagiri.gpx"
+            gpx = None if gps else HERE / "routes/charminar-ananthagiri.gpx"
     try:
         if gpx:
             route = Route.load(gpx)
-        else:
+        elif nav and args.to:
             name = args.name or ("Ananthagiri Hills" if args.to == ANANTHAGIRI else "Destination")
-            nav.destination = args.to, name
-            route = nav.route = nav.router.plan(args.start, args.to, name)
+            if gps:
+                start_to = args.to, name  # planned from the first real position
+            else:
+                nav.destination = args.to, name
+                route = nav.route = nav.router.plan(args.start, args.to, name)
     except NoRoute as exc:
         nav.error = f"No route: {exc}"
     except (OSError, ValueError, TypeError, SyntaxError) as exc:  # ParseError is a SyntaxError
         print(f"No route loaded: {exc}", file=sys.stderr)
     link = SupervisorLink(args.serial) if args.serial else None
 
-    win = SimulatorWindow(renderer, route, map_error, link, nav)
+    win = SimulatorWindow(renderer, route, map_error, link, nav, gps)
+    win.start_to = start_to
     s = win.screen
+    s.gps_ok = False if gps else None
     s.zoom = max(MIN_ZOOM, min(MAX_ZOOM, args.zoom))
     s.page, s.day_mode = args.page, not args.night
     s.ride_m = args.start_km * 1000
@@ -760,6 +837,8 @@ def main():
         link.close()
     if nav:
         nav.close()
+    if gps:
+        gps.close()
     return code
 
 

@@ -79,3 +79,10 @@
 * **Go to menu:** nearest fuel, hospital, bike repair, food, police, ATM and hotel work while riding. Search by name uses a letter picker that only offers letters leading to real places.
 * **Safety choice:** search by name is locked above 5 km/h.
 * On the map page the ACTION button now opens this menu instead of play/pause.
+
+---
+
+### 2026-12-31 — Live GPS Input
+* **HUD follows a real NMEA receiver** (`--gps`) or a recorded log (`--gps-log`), smoothing between fixes and keeping the bike on the route line when within 20 m.
+* **Safety behaviour:** a lost signal is shown and never triggers a reroute; heading is held when stopped; ETA uses satellite time.
+* **Tested with** real recordings from the gpsd project (including a u-blox NEO-M8N) for parsing, and synthetic noisy rides for tracking and rerouting. No `MAX-M10S` hardware yet, and the real recordings contain no fast riding.

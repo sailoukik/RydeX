@@ -13,6 +13,8 @@ curl -fL -o maps/southern-zone.osm.pbf https://download.geofabrik.de/asia/india/
 .venv/bin/python rydex_sim.py                                  # Charminar to Ananthagiri Hills
 .venv/bin/python rydex_sim.py --to 17.3833,78.4011 --name "Golconda Fort"
 .venv/bin/python rydex_sim.py --serial /dev/ttyUSB0            # live ESP32-C3 power state
+.venv/bin/python rydex_sim.py --gps /dev/ttyUSB1               # live GPS receiver
+.venv/bin/python rydex_sim.py --gps-log routes/charminar-demo.nmea --to 17.3120,77.8630
 ```
 
 The build takes several minutes, and only the 103 MB `maps/hyderabad-routing/tiles.tar` is needed
@@ -22,6 +24,11 @@ afterwards. Without it, or without the virtual environment, the HUD follows a bu
 repair, food, police, ATM or hotel, or *Search by name*. The letter picker only offers letters that lead
 to a real place, and is locked above 5 km/h. On a PC you can also just type. Distances in the lists are
 straight-line.
+
+**Live GPS:** any receiver that sends NMEA works (`--gps-baud`, default 9600). The bike coasts for up to
+1.5 s between fixes, single wild jumps are ignored, and "GPS signal lost" appears after 3 s. ETA then uses
+satellite time, because the Radxa has no battery-backed clock. `charminar-demo.nmea` is synthetic, made by
+`tools/make_nmea.py`.
 
 Press **Take a wrong turn** in the side panel to watch it reroute.
 
@@ -35,6 +42,8 @@ Other regions: `tools/fetch_map.sh goa 73.6,14.8,74.4,15.8`, then `--map maps/go
 | `rydex_hud/route.py` | Guidance: next turn, distance left, off-route detection |
 | `rydex_hud/router.py` | On-device motorcycle routing (Valhalla) and automatic rerouting |
 | `rydex_hud/places.py`, `menu.py` | Offline place search and the 4-button destination menu |
+| `rydex_hud/gps.py` | NMEA parser, smooth position tracking, log playback |
+| `rydex_hud/serial_port.py` | Reconnecting serial reader shared by GPS and telemetry |
 | `rydex_hud/telemetry.py` | ESP32-C3 UART JSON parser with stale-link detection and reconnect |
 | `tools/build_places.py` | Build the place database from the map file (`fetch_map.sh` runs it) |
 | `tools/build_routing.py` | Build the routing data from an OpenStreetMap file |
@@ -43,7 +52,8 @@ Other regions: `tools/fetch_map.sh goa 73.6,14.8,74.4,15.8`, then `--map maps/go
 Tests: `.venv/bin/python -m unittest discover -s tests`
 
 ## Not done yet
-* **Live GPS.** Position is a replay along the route.
+* **GPS on real hardware.** Tested with recorded logs and a virtual serial port only. The `MAX-M10S` still
+  needs Radxa pins (`docs/power-budget.md` §4) and setup for 5–10 Hz; the HUD does not configure it.
 * Voice prompts, dashcam, saved and recent places.
 * RPM, gear, engine temperature, TPMS, lean, music and calls are simulated.
 * The key-off countdown is timed by the HUD; the ESP32-C3 does not send the seconds left.

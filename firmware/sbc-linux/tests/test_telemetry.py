@@ -49,7 +49,7 @@ class LinkTest(unittest.TestCase):
         for state in (b"GRACE_STOP", b"RUNNING"):
             master, slave = pty.openpty()
             os.symlink(os.ttyname(slave), path)
-            link._retry_at = 0
+            link._port._retry_at = 0
             link.poll()
             os.write(master, GOOD.replace(b"RUNNING", state))
             time.sleep(0.05)
@@ -61,7 +61,7 @@ class LinkTest(unittest.TestCase):
             os.close(master)  # cable pulled
             os.unlink(path)
             link.poll()
-            self.assertIsNone(link._fd)
+            self.assertIsNone(link._port._fd)
 
 
 if __name__ == "__main__":

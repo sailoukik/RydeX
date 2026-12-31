@@ -3,14 +3,12 @@
 Matches the line printed by firmware/supervisor-esp32c3/src/main.cpp at 4 Hz:
 {"state":"RUNNING","ign_v":14.10,"bat_v":4.12,"bl_pct":85,"sbc_alive":1}
 """
-import errno
 import json
 import math
-import os
-import termios
 import time
-import tty
 from typing import NamedTuple
+
+from .serial_port import SerialPort
 
 STATES = {"SLEEP_WAIT_IGN", "BOOTING_SBC", "RUNNING", "GRACE_STOP", "SHUTTING_DOWN"}
 MAX_LINE = 512
@@ -70,13 +68,10 @@ class LineParser:
 
 
 class SupervisorLink:
-    """Non-blocking serial reader. Call poll() regularly; it reconnects by itself."""
+    """Call poll() regularly; a damaged or missing link only makes `alive` false."""
 
     def __init__(self, path, baud=115200):
-        self.path = path
-        self._speed = getattr(termios, f"B{baud}")
-        self._fd = None
-        self._retry_at = 0.0
+        self._port = SerialPort(path, baud)
         self._last_rx = -math.inf
         self.parser = LineParser()
         self.status = None
@@ -85,46 +80,12 @@ class SupervisorLink:
     def alive(self):
         return time.monotonic() - self._last_rx < STALE_AFTER_S
 
-    def _open(self):
-        fd = os.open(self.path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
-        try:
-            tty.setraw(fd)
-            attrs = termios.tcgetattr(fd)
-            attrs[2] |= termios.CLOCAL | termios.CREAD
-            attrs[4] = attrs[5] = self._speed
-            termios.tcsetattr(fd, termios.TCSANOW, attrs)
-        except (termios.error, OSError):
-            os.close(fd)
-            raise
-        self._fd, self.parser = fd, LineParser()
-
     def poll(self):
         """Read whatever arrived; returns the new status objects, oldest first."""
-        now = time.monotonic()
-        if self._fd is None:
-            if now < self._retry_at:
-                return []
-            try:
-                self._open()
-            except (termios.error, OSError):
-                self._retry_at = now + 2.0
-                return []
-        out = []
-        try:
-            while True:
-                chunk = os.read(self._fd, 4096)
-                if not chunk:  # raw mode never returns empty unless the port hung up
-                    raise OSError(errno.EIO, "serial port hung up")
-                out += self.parser.feed(chunk)
-        except OSError as exc:
-            if exc.errno not in (errno.EAGAIN, errno.EWOULDBLOCK):
-                self.close()
-                self._retry_at = now + 2.0
+        out = self.parser.feed(self._port.read())
         if out:
-            self.status, self._last_rx = out[-1], now
+            self.status, self._last_rx = out[-1], time.monotonic()
         return out
 
     def close(self):
-        if self._fd is not None:
-            os.close(self._fd)
-            self._fd = None
+        self._port.close()

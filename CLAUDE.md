@@ -26,7 +26,7 @@
 * **ESP32-C3 Firmware (`firmware/supervisor-esp32c3/`):**
   * Verified compiles cleanly with `pio run` (`PlatformIO 6.2.0`).
 * **Linux HUD Simulator (`firmware/sbc-linux/rydex_sim.py`):**
-  * Runnable `800×480` PySide6 HUD with a real offline OSM vector map (Hyderabad region), on-device Valhalla motorcycle routing with rerouting, offline place search, and ESP32-C3 UART parser. Run with `firmware/sbc-linux/.venv/bin/python`. See `firmware/sbc-linux/README.md`; get the map with `firmware/sbc-linux/tools/fetch_map.sh` (maps are git-ignored).
+  * Runnable `800×480` PySide6 HUD with a real offline OSM vector map (Hyderabad region), on-device Valhalla motorcycle routing with rerouting, offline place search, live NMEA GPS input, and ESP32-C3 UART parser. Run with `firmware/sbc-linux/.venv/bin/python`. See `firmware/sbc-linux/README.md`; get the map with `firmware/sbc-linux/tools/fetch_map.sh` (maps are git-ignored).
 * **3D Enclosure CAD (`enclosure/`):**
   * Parametric OpenSCAD models: `rydex_housing.scad` (35 mm sun hood, AMPS `30×38 mm`, top GPS pocket) and `thumb_pod.scad` (22.2 mm left-grip 4-button pod).
 
@@ -38,5 +38,5 @@
 * **Immediate Next Tasks:**
   1. Fetch remaining verified LCSC KiCad parts (`LMR33630`, `BQ24075`, `MP2162`, `TPS61165`, `SMBJ24A`, `MAX-M10S`, `TCA9534`, `TYPE-C-31-M-12`, `Micro-HDMI`, `2×20` Radxa header, `40-pin 0.5 mm FPC`).
   2. Complete full schematic & 4-layer PCB layout (`hardware/rydex-carrier/elec/layout/default/rydex-carrier.kicad_sch` & `.kicad_pcb`) following `hardware/schematic-notes.md`.
-  3. HUD: add live GNSS input and spoken turn prompts.
+  3. HUD: add spoken turn prompts (offline TTS).
   4. Fix the power-tree issues in `docs/power-budget.md` §4 **before** task 2.
