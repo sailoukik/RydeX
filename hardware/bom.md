@@ -25,4 +25,4 @@
 | **GNSS** | **u-blox `MAX-M10S`** + top ceramic patch | Module / SMD + `u.FL` | Multi-constellation 5–10 Hz GPS/Galileo/BeiDou | Top patch on sun-hood roof away from HDMI EMI |
 | **Sensors** | `BMI270` (IMU), `MMC5603NJ` (Mag), `BME280` (Baro), `VEML7700` (Lux) | SMD (I2C) | Lean/crash detect, stationary heading, elevation, auto-dimming | Shared 400 kHz I2C bus |
 | **Dashcam (Optional)** | **22-pin FPC CSI Camera** (e.g., IMX219 / OV5647) | Module | 1080p loop dashcam + crash-lock clips | Plugs directly into Radxa Zero 3W CSI port |
-| **Storage & I/O** | MicroSD (Radxa OS + India maps), Piezo buzzer, 4-pin thumb-pod header | SMD + JST-GH | Offline India vector maps + dashcam video + alerts | All wire harnesses must use locking connectors |
+| **Storage & I/O** | MicroSD (Radxa OS + India maps), Sealed 5V piezo buzzer (part not chosen), 5-pin thumb-pod connector | SMD + JST-GH (`C189896` pod, `C189893` buzzer) | Offline India vector maps + dashcam video + alerts | All wire harnesses must use locking connectors |

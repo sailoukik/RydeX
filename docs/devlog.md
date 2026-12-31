@@ -114,3 +114,13 @@
 * **3.3V converter** changed from `MP2162` to `TLV62569`, because the old part's datasheet could not be obtained.
 * **Hot-diode fix:** a stronger pull-down stops `BAT54C` leakage from looking like a power-button press.
 * **Not done yet:** footprint sizes against datasheets, circuit simulation and board layout.
+
+---
+
+### 2026-12-31 — Supervisor and Sensors Schematic
+* **Second sheet:** 52 parts in 6 blocks: `ESP32-C3`, USB programming, IMU and compass, pressure and light, thumb pod, buzzer.
+* **Checked:** all 473 connections across both sheets match the design lists. KiCad's electrical check has no errors and two expected warnings (the serial link to the Radxa continues on a later sheet).
+* **Buzzer on a cable:** common SMD piezos are only rated to 70 °C and would be muffled inside a sealed case, so the board has a driver and a locking connector instead.
+* **Capacitors from the datasheets:** 2.2 µF for `MMC5603NJ` and 10 µF for `VEML7700`.
+* **USB protection** clamps to 3.3V instead of `VBUS`, so the `ESP32-C3` cannot feed the charging input when no cable is plugged in.
+* **Not done yet:** footprint sizes against datasheets, sensor and thumb-pod firmware, any real hardware.

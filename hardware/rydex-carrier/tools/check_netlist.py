@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Compares a netlist exported by KiCad (kicadsexpr) with the list in gen_power_sheet.py."""
+"""Compares a netlist exported by KiCad (kicadsexpr) with the lists in *_sheet.py."""
 import re
 import sys
 
-from gen_power_sheet import block_at, parts
+from gen_sheets import block_at, parts
 
 text = open(sys.argv[1]).read()
 got = set()

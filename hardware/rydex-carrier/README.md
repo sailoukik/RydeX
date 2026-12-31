@@ -19,5 +19,5 @@ Next step in Stage 1: bind exact KiCad footprints and LCSC/JLCPCB MPNs for the m
 
 ## Schematic tools
 
-* `tools/gen_power_sheet.py` draws the power sheet from a connection list. It overwrites the sheet, so stop using it once the sheet is edited by hand in KiCad.
-* `tools/check_netlist.py` compares a netlist exported by KiCad with that list.
+* `tools/gen_sheets.py` draws the sheets from the connection lists in `tools/power_sheet.py` and `tools/supervisor_sheet.py`. It overwrites all sheets, so stop using it once one is edited by hand in KiCad.
+* `tools/check_netlist.py` compares a netlist exported by KiCad with those lists.

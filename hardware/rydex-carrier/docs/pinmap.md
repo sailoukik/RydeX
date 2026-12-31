@@ -4,7 +4,7 @@ All pin numbers below match the downloaded KiCad symbols in `hardware/rydex-carr
 
 ---
 
-## 1. `ESP32-C3-MINI-1-N4` (U1 — `C2838502`)
+## 1. `ESP32-C3-MINI-1-N4` (U11 — `C2838502`)
 
 Strapping pins (`IO2`, `IO8`, `IO9`) are intentionally kept pulled HIGH at boot (`I2C_SDA`, `I2C_SCL`, `BOOT_BTN`) so external pull-downs on power control lines never cause boot-mode glitches.
 
@@ -19,11 +19,11 @@ Strapping pins (`IO2`, `IO8`, `IO9`) are intentionally kept pulled HIGH at boot 
 | **12** | `IO0` (`ADC1_0`) | `IGN_12V_ADC` | Analog In (`28.7k / 5.49k`, `10k` series, `100nF`) | Switched `+12V` ignition sense |
 | **13** | `IO1` (`ADC1_1`) | `VBAT_ADC` | Analog In (`1M / 1M + 100nF`) | 1S LiPo backup voltage monitor |
 | **6** | `IO3` | `RADXA_5V_EN` | Output (`100k` PD to GND) | Enables `TPS22965` (`U_SW`) 5V to Radxa |
-| **18** | `IO4` | `BUZZER_PWM` | Output (`10k` PD + NPN/FET) | Turn chimes, TPMS warning, Crash-SOS |
+| **18** | `IO4` | `BUZZER_PWM` | Output (`10k` PD + NPN/FET) | Turn chimes, TPMS warning, Crash-SOS. Drives a sealed 5V piezo on `J6` |
 | **19** | `IO5` | `BL_PWM` | Output (`10k` PD) | `20 kHz` PWM to `TPS61165` CTRL pin |
 | **20** | `IO6` | `SHUTDOWN_REQ` | Output (`10k` PD) | Signals Radxa GPIO to run `poweroff` |
 | **21** | `IO7` | `SYS_ALIVE` | Input (`10k` PD) | Driven HIGH by Radxa while Linux is up |
-| **16** | `IO10` | `EXP_INT` | Input (`10k` PU) | Interrupt from I2C I/O expander / IMU |
+| **16** | `IO10` | `EXP_INT` | Input (`10k` PU) | Shared by the I2C expander and IMU. Firmware must set `BMI270` `INT1` to open-drain, active low |
 | **26** | `IO18` | `USB_DN` | USB (`USBLC6-2SC6`) | Native USB-C `D-` (bench flashing/logs) |
 | **27** | `IO19` | `USB_DP` | USB (`USBLC6-2SC6`) | Native USB-C `D+` (bench flashing/logs) |
 | **30** | `RXD0` | `SUP_UART_RX` | Input | From Radxa `UART5_TX_M1` (Pin 32) |
@@ -76,15 +76,21 @@ Configured for **1-pixel/clock (`PIXS` = LOW)**, **24-bit RGB888**, **falling/ri
 | **Vishay `VEML7700-TT`** | `C1850416` | Ambient Light Sensor | Auto day/night backlight lux |
 | **I2C GPIO Expander** (`TCA9534PWR`) | `C783615` | Digital I/O | 4× Thumb-Pod buttons, `TFP401_SCDT`, see below. Not `PCF8574`: its pins start HIGH |
 
+Addresses: `VEML7700` `0x10`, `TCA9534` `0x20`, `MMC5603NJ` `0x30`, `BMI270` `0x68`, `BME280` `0x76`.
+
 *(Note: `AT24C02` (`C688857`) sits on the dedicated HDMI DDC I2C lines (`SCL`/`SDA` to Radxa Micro-HDMI) pre-programmed with `800×480@60Hz` EDID so Radxa outputs exact panel timing automatically.)*
+
+### Thumb-pod connector `J5` (JST-GH, 5 pins)
+
+`1` UP, `2` DOWN, `3` ACTION, `4` BACK, `5` GND. Buttons connect to GND, so a pressed button reads LOW. Each line has a `4.7k` pull-up, `100nF` and `1k` in series.
 
 ### `TCA9534PWR` pins (address `0x20`, `A0..A2` = `GND`)
 
 | Pin | Net | Direction |
 | :---: | :--- | :--- |
-| `P0–P3` | Thumb-pod UP, DOWN, ACTION, BACK | Input |
+| `P0–P3` | Thumb-pod UP, DOWN, ACTION, BACK | Input, LOW while pressed |
 | `P4` | `TFP401_SCDT` | Input |
-| `P5` | `AUX_FOG_EN` | Output (`100k` PD) |
+| `P5` | `AUX_FOG_EN` | Output (`100k` PD). Not connected further: no fog-light driver is designed yet |
 | `P6` | `BOOST_EN` | Output (`100k` PD) |
 | `P7` | `PWR_BTN` | Input, HIGH while held (`10k` series, `4.7k` PD) |
 
