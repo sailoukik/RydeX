@@ -53,3 +53,12 @@
 * **Created & Tested `800×480` RydeX Linux HUD Simulator (`firmware/sbc-linux/rydex_sim.py`):** Interactive PySide6 desktop simulator matching the `LI80480C050HA9098` screen resolution with Map, Live XPulse Telemetry, Rally Roadbook, Day/Night themes, TPMS alert, Incoming Call popup, and Key-OFF LiPo countdown.
 * **Created Parametric 3D Enclosures (`enclosure/`):** Added OpenSCAD models `rydex_housing.scad` and `thumb_pod.scad`.
 * **Built `ESP32-C3` Supervisor Firmware (`firmware/supervisor-esp32c3/`):** PlatformIO project implementing the Ignition/LiPo safe-shutdown FSM, `20 kHz` backlight PWM, and 4 Hz UART telemetry stream.
+
+---
+
+### 2026-12-31 — Real Offline Map in the Linux HUD
+* **Main test region is Hyderabad** (city, ORR, Vikarabad/Ananthagiri Hills, Bhongir): one 40 MB `.pmtiles` vector file from the Protomaps OpenStreetMap build. Chose PMTiles over `.mbtiles` because the extract tool downloads just one region directly. OSM's own tile servers forbid bulk downloads.
+* **HUD now draws the real map** heading-up with day/night themes, NH shields, fuel, hospitals and police, and follows a GPX route with turn cards and off-route warning. Sample ride: Charminar to Ananthagiri Hills (80 km).
+* **ESP32-C3 telemetry** is parsed from UART. Tested over a virtual serial port, not real hardware.
+* **Performance:** drawing the dense old city directly took up to 2.9 s per frame on the dev PC. After splitting the geometry and moving drawing to a worker thread, the UI thread takes about 5 ms per frame there. Not yet measured on the Radxa.
+* **Found power-tree issues** (no 5V on battery, surge clamp margin, GNSS pins); see `docs/power-budget.md` §4.

@@ -37,3 +37,6 @@ Thumbs.db
 *~
 *.swp
 .vscode/
+
+# Offline map extracts (re-create with firmware/sbc-linux/tools/fetch_map.sh)
+firmware/sbc-linux/maps/

@@ -9,28 +9,68 @@ Controls (simulating the 4-button left-grip thumb pod):
   Space/Enter : Action (Play/Pause, Answer Call, Reset Fuel Trip on Telemetry)
   Esc / B     : Cycle Page (MAP -> RALLY TELEMETRY -> MEDIA/BIKE)
   D           : Toggle Sun Day / Night Mode
+
+The map is real offline OpenStreetMap data (tools/fetch_map.sh) and the ride is a
+replay of a GPX route. With --serial the power state comes from the ESP32-C3.
+RPM, gear, TPMS, lean, music and calls are still simulated.
 """
 
-import math
+import argparse
+import signal
 import sys
-from PySide6.QtCore import Qt, QTimer, QPointF, QRectF
-from PySide6.QtGui import QColor, QFont, QPainter, QPen, QBrush, QPolygonF, QPainterPath
+import time
+from pathlib import Path
+
+from PySide6.QtCore import Qt, QTimer, QPointF, QRect
+from PySide6.QtGui import QColor, QFont, QPainter, QPen, QBrush, QPolygonF
 from PySide6.QtWidgets import (
     QApplication, QWidget, QHBoxLayout, QVBoxLayout, QLabel,
     QSlider, QPushButton, QCheckBox, QGroupBox
 )
 
+from rydex_hud.geo import angle_diff
+from rydex_hud.map_render import MAX_ZOOM, MIN_ZOOM, MapRenderer
+from rydex_hud.pmtiles import PMTiles
+from rydex_hud.route import Route
+from rydex_hud.telemetry import SupervisorLink
+
+HERE = Path(__file__).resolve().parent
+FRAME_MS = 66            # ~15 fps, enough for a map
+GRACE_S = 120            # must match GRACE_TIMEOUT_MS in the supervisor firmware
+BIKE_ANCHOR = QPointF(430, 315)
+# Turn card, speed pill, status strip, attribution and the bike arrow
+MAP_RESERVED = (QRect(14, 14, 300, 96), QRect(14, 336, 170, 88), QRect(545, 14, 241, 44),
+                QRect(620, 414, 172, 18), QRect(412, 295, 36, 40))
+TURN_ANGLES = {"left": -90, "slight left": -45, "sharp left": -135, "right": 90,
+               "slight right": 45, "sharp right": 135, "straight": 0, "uturn": 180}
+
+
+def format_distance(m):
+    if m >= 10000:
+        return f"{m / 1000:.0f} km"
+    if m >= 1000:
+        return f"{m / 1000:.1f} km"
+    return f"{max(0, round(m / 10) * 10)} m"
+
 
 class RydeXScreen(QWidget):
     """Exact 800x480 RydeX display canvas."""
 
-    def __init__(self):
+    def __init__(self, renderer=None, route=None, map_error=""):
         super().__init__()
         self.setFixedSize(800, 480)
+        self.renderer, self.route, self.map_error = renderer, route, map_error
+        if renderer:
+            renderer.frameReady.connect(self.update)
         self.page = 0  # 0=Map, 1=Telemetry, 2=Rally/Media
         self.day_mode = True
-        self.zoom = 1.0
-        self.sim_t = 0.0
+        self.zoom = 15.5
+        self.ride_m = 0.0
+        self.progress = None
+        self.lat, self.lon, self.heading = 17.3616, 78.4747, 0.0
+        self.avg_kmh = 45.0
+        self.link_ok = None      # None = no supervisor configured
+        self.power_state = "RUNNING"
 
         # Live bike / supervisor state
         self.speed_kmh = 64
@@ -45,14 +85,23 @@ class RydeXScreen(QWidget):
         self.fuel_trip_km = 184.6
         self.chain_km = 420.0
         self.ign_on = True
-        self.grace_sec = 120
+        self.grace_sec = GRACE_S
         self.music_playing = True
         self.incoming_call = False
-        self.saved_pins = [
-            ("HP Fuel Bunk", 140, 120, "#E65100"),
-            ("Trailhead", 580, 155, "#2E7D32"),
-            ("Viewpoint", 640, 310, "#1565C0"),
-        ]
+        self.ride(0.0)
+
+    def ride(self, dt):
+        """Advance the simulated position along the GPX route by dt seconds."""
+        if not self.route:
+            return
+        if self.ign_on:
+            self.ride_m = min(self.route.length, self.ride_m + self.speed_kmh / 3.6 * dt)
+            self.avg_kmh += (self.speed_kmh - self.avg_kmh) * min(1.0, dt / 60.0)
+        self.lat, self.lon, bearing = self.route.at(self.ride_m)
+        # Ease into turns instead of snapping the whole map round.
+        turn = angle_diff(bearing, self.heading)
+        self.heading = (self.heading + turn * (min(1.0, dt * 4) if dt else 1.0)) % 360
+        self.progress = self.route.progress(self.lat, self.lon, self.progress and self.progress.dist)
 
     def paintEvent(self, _event):
         p = QPainter(self)
@@ -65,9 +114,6 @@ class RydeXScreen(QWidget):
             fg = QColor("#0F172A")
             sub = QColor("#475569")
             accent = QColor("#EA580C")  # XPulse Rally Orange
-            road_major = QColor("#F59E0B")
-            road_minor = QColor("#CBD5E1")
-            park_col = QColor("#BBF7D0")
         else:
             bg = QColor("#0B0F14")
             card = QColor("#151C24")
@@ -75,14 +121,11 @@ class RydeXScreen(QWidget):
             fg = QColor("#F8FAFC")
             sub = QColor("#94A3B8")
             accent = QColor("#FB923C")
-            road_major = QColor("#D97706")
-            road_minor = QColor("#334155")
-            park_col = QColor("#143326")
 
         p.fillRect(0, 0, 800, 480, bg)
 
         if self.page == 0:
-            self._draw_map_page(p, bg, card, border, fg, sub, accent, road_major, road_minor, park_col)
+            self._draw_map_page(p, card, border, fg, sub, accent)
         elif self.page == 1:
             self._draw_telemetry_page(p, card, border, fg, sub, accent)
         else:
@@ -99,84 +142,33 @@ class RydeXScreen(QWidget):
             self._draw_call_overlay(p, accent)
 
         # Key-OFF LiPo grace countdown banner
-        if not self.ign_on:
+        if self.power_state in ("GRACE_STOP", "SHUTTING_DOWN"):
             self._draw_grace_banner(p)
 
-    def _draw_map_page(self, p, bg, card, border, fg, sub, accent, road_major, road_minor, park_col):
-        # Simulated offline OSM vector map area
+    def _draw_map_page(self, p, card, border, fg, sub, accent):
+        if self.renderer:
+            self.renderer.paint(p, QRect(0, 0, 800, 434), self.lat, self.lon, self.zoom,
+                                self.heading, BIKE_ANCHOR, not self.day_mode, self.route,
+                                self.route.pins if self.route else (), MAP_RESERVED)
+            p.setFont(QFont("Sans", 7))
+            p.setPen(fg)
+            p.drawText(QRect(560, 414, 232, 18), Qt.AlignRight | Qt.AlignVCenter,
+                       "© OpenStreetMap contributors")
+        else:
+            p.setPen(fg)
+            p.setFont(QFont("Sans", 13, QFont.Bold))
+            p.drawText(QRect(200, 170, 580, 100), Qt.AlignCenter | Qt.TextWordWrap, self.map_error)
+
+        # Bike arrow: the map turns, the arrow always points up
         p.save()
-        p.setClipRect(0, 0, 800, 434)
-        cx, cy = 400, 255
-        p.translate(cx, cy)
-        p.scale(self.zoom, self.zoom)
-        p.translate(-cx, -cy)
-
-        # Forest / terrain patch
-        p.setBrush(QBrush(park_col))
-        p.setPen(Qt.NoPen)
-        p.drawRoundedRect(460, 40, 310, 210, 28, 28)
-
-        # Minor grid / trails
-        p.setPen(QPen(road_minor, 4, Qt.SolidLine, Qt.RoundCap))
-        for y in (120, 210, 310, 385):
-            p.drawLine(20, y, 780, y)
-        for x in (140, 290, 520, 670):
-            p.drawLine(x, 40, x, 420)
-
-        # Main highway curve
-        p.setBrush(Qt.NoBrush)
-        highway = QPainterPath()
-        highway.moveTo(80, 420)
-        highway.cubicTo(260, 330, 380, 260, 400, 200)
-        highway.cubicTo(420, 140, 560, 120, 740, 85)
-        p.setPen(QPen(road_major, 10, Qt.SolidLine, Qt.RoundCap))
-        p.drawPath(highway)
-
-        # Active offline route line
-        route = QPainterPath()
-        route.moveTo(400, 255)
-        route.lineTo(400, 200)
-        route.cubicTo(420, 140, 560, 120, 640, 105)
-        p.setPen(QPen(QColor("#0284C7"), 6, Qt.SolidLine, Qt.RoundCap))
-        p.drawPath(route)
-
-        # Exported Google Maps Saved Places pins
-        p.setFont(QFont("Sans", 9, QFont.Bold))
-        for label, px, py, col in self.saved_pins:
-            p.setBrush(QBrush(QColor(col)))
-            p.setPen(QPen(Qt.white, 2))
-            p.drawEllipse(QPointF(px, py), 9, 9)
-            p.setPen(QPen(fg))
-            p.drawText(px + 13, py + 4, label)
-
-        # Bike arrow at center
-        p.save()
-        p.translate(400, 255)
-        p.rotate(self.lean_deg * 0.4)
-        tri = QPolygonF([QPointF(0, -16), QPointF(12, 13), QPointF(0, 7), QPointF(-12, 13)])
+        p.translate(BIKE_ANCHOR)
         p.setBrush(QBrush(accent))
-        p.setPen(QPen(Qt.white, 2))
-        p.drawPolygon(tri)
-        p.restore()
+        p.setPen(QPen(Qt.white, 3))
+        p.drawPolygon(QPolygonF([QPointF(0, -20), QPointF(15, 16), QPointF(0, 8), QPointF(-15, 16)]))
         p.restore()
 
-        # Left Turn-by-Turn Card (OsmAnd / Organic Maps style)
-        p.setBrush(QBrush(QColor("#0F172A") if self.day_mode else card))
-        p.setPen(QPen(accent, 2))
-        p.drawRoundedRect(14, 14, 285, 96, 14, 14)
-        p.setPen(QPen(QColor("#22C55E"), 5, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
-        p.drawLine(46, 86, 46, 42)
-        p.drawLine(46, 42, 76, 42)
-        p.drawLine(66, 32, 76, 42)
-        p.drawLine(66, 52, 76, 42)
-
-        p.setPen(QColor("#F8FAFC"))
-        p.setFont(QFont("Sans", 22, QFont.Bold))
-        p.drawText(95, 50, "240 m")
-        p.setFont(QFont("Sans", 11))
-        p.setPen(QColor("#CBD5E1"))
-        p.drawText(95, 76, "NH-48 → Nandi Trail")
-        p.drawText(95, 96, "ETA 16:42  •  18.4 km")
+        if self.progress:
+            self._draw_turn_card(p, card, accent)
 
         # Bottom-left Speed + Gear Pill
         p.setBrush(QBrush(card))
@@ -194,6 +186,57 @@ class RydeXScreen(QWidget):
         p.setPen(sub)
         p.setFont(QFont("Sans", 10))
         p.drawText(26, 414, f"{self.rpm} RPM  •  {self.eng_temp_c}°C")
+
+    def _draw_turn_card(self, p, card, accent):
+        pr = self.progress
+        p.setBrush(QBrush(QColor("#0F172A") if self.day_mode else card))
+        p.setPen(QPen(QColor("#EF4444") if pr.off_route else accent, 2))
+        p.drawRoundedRect(14, 14, 300, 96, 14, 14)
+
+        turn = pr.next.turn if pr.next else ("arrive" if pr.remaining < 30 else "straight")
+        if pr.off_route:
+            big, small = "OFF ROUTE", f"Route is {format_distance(pr.offset)} away"
+        elif turn == "arrive" and pr.remaining < 30:
+            big, small = "ARRIVED", pr.next.text if pr.next else self.route.name
+        else:
+            big = format_distance(pr.to_next)
+            small = pr.next.text if pr.next else "Follow the route"
+        self._draw_turn_icon(p, turn)
+
+        p.setPen(QColor("#F8FAFC"))
+        p.setFont(QFont("Sans", 22, QFont.Bold))
+        p.drawText(95, 50, big)
+        font = QFont("Sans", 11)
+        p.setFont(font)
+        p.setPen(QColor("#CBD5E1"))
+        p.drawText(95, 76, p.fontMetrics().elidedText(small, Qt.ElideRight, 210))
+        eta = time.localtime(time.time() + pr.remaining / (max(15.0, self.avg_kmh) / 3.6))
+        p.drawText(95, 98, f"ETA {time.strftime('%H:%M', eta)}  •  {pr.remaining / 1000:.1f} km")
+
+    @staticmethod
+    def _draw_turn_icon(p, turn):
+        p.save()
+        p.translate(54, 62)
+        p.setBrush(Qt.NoBrush)
+        p.setPen(QPen(QColor("#22C55E"), 6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        if turn == "arrive":
+            p.drawEllipse(QPointF(0, 0), 20, 20)
+            p.setBrush(QColor("#22C55E"))
+            p.drawEllipse(QPointF(0, 0), 6, 6)
+        elif turn == "roundabout":
+            p.drawEllipse(QPointF(0, -4), 14, 14)
+            p.drawLine(0, 10, 0, 28)
+        else:
+            angle = TURN_ANGLES.get(turn, 0)
+            if angle == 180:
+                p.drawPolyline([QPointF(12, 28), QPointF(12, -14), QPointF(-12, -14), QPointF(-12, 0)])
+                p.translate(-12, 0)
+            else:
+                p.drawLine(0, 28, 0, 0)
+            p.rotate(angle)
+            p.drawPolyline([QPointF(0, 0), QPointF(0, -26)])
+            p.drawPolyline([QPointF(-11, -15), QPointF(0, -26), QPointF(11, -15)])
+        p.restore()
 
     def _draw_telemetry_page(self, p, card, border, fg, sub, accent):
         p.setPen(fg)
@@ -282,8 +325,9 @@ class RydeXScreen(QWidget):
         p.setPen(fg)
         p.setFont(QFont("Sans", 10, QFont.Bold))
         tpms_ok = (self.tpms_f_psi >= 20 and self.tpms_r_psi >= 22)
-        p.drawText(558, 41, f"{self.ign_v:.1f}V  |  {self.tpms_f_psi:.0f}/{self.tpms_r_psi:.0f} PSI")
-        p.setBrush(QBrush(QColor("#22C55E") if tpms_ok else QColor("#EF4444")))
+        volts = "NO LINK" if self.link_ok is False else f"{self.ign_v:.1f}V"
+        p.drawText(558, 41, f"{volts}  |  {self.tpms_f_psi:.0f}/{self.tpms_r_psi:.0f} PSI")
+        p.setBrush(QBrush(QColor("#22C55E") if tpms_ok and self.link_ok is not False else QColor("#EF4444")))
         p.setPen(Qt.NoPen)
         p.drawEllipse(762, 29, 12, 12)
 
@@ -320,16 +364,21 @@ class RydeXScreen(QWidget):
         p.drawRoundedRect(180, 74, 440, 44, 10, 10)
         p.setPen(Qt.white)
         p.setFont(QFont("Sans", 11, QFont.Bold))
-        p.drawText(200, 101, f"KEY OFF — On LiPo Backup ({self.grace_sec}s to safe shutdown)")
+        if self.power_state == "SHUTTING_DOWN":
+            text = "SHUTTING DOWN — saving data, please wait"
+        else:
+            text = f"KEY OFF — On LiPo Backup ({self.grace_sec:.0f}s to safe shutdown)"
+        p.drawText(200, 101, text)
 
 
 class SimulatorWindow(QWidget):
-    def __init__(self):
+    def __init__(self, renderer=None, route=None, map_error="", link=None):
         super().__init__()
+        self.link = link
         self.setWindowTitle("RydeX 800x480 Simulator (2026 XPulse 200 4V)")
         root = QHBoxLayout(self)
 
-        self.screen = RydeXScreen()
+        self.screen = RydeXScreen(renderer, route, map_error)
         root.addWidget(self.screen)
 
         # Side control panel to test motorcycle states for free
@@ -360,6 +409,7 @@ class SimulatorWindow(QWidget):
         chk_ign = QCheckBox("XPulse +12V Ignition ON")
         chk_ign.setChecked(True)
         chk_ign.toggled.connect(self._on_ign)
+        chk_ign.setEnabled(link is None)  # the real supervisor decides when connected
         pv.addWidget(chk_ign)
 
         chk_tpms = QCheckBox("Simulate Front Puncture (16 PSI)")
@@ -383,7 +433,8 @@ class SimulatorWindow(QWidget):
 
         self.timer = QTimer(self)
         self.timer.timeout.connect(self._tick)
-        self.timer.start(1000)
+        self._last_tick = time.monotonic()
+        self.timer.start(FRAME_MS)
 
     def _set(self, attr, val):
         setattr(self.screen, attr, val)
@@ -402,10 +453,15 @@ class SimulatorWindow(QWidget):
         self.screen.update()
 
     def _on_ign(self, v):
-        self.screen.ign_on = v
         self.screen.ign_v = 14.1 if v else 0.0
-        self.screen.grace_sec = 120
-        self.screen.update()
+        self._set_power("RUNNING" if v else "GRACE_STOP", v)
+
+    def _set_power(self, state, ign_on):
+        s = self.screen
+        if state == "GRACE_STOP" and s.power_state != state:
+            s.grace_sec = GRACE_S
+        s.power_state, s.ign_on = state, ign_on
+        s.update()
 
     def next_page(self):
         self.screen.page = (self.screen.page + 1) % 3
@@ -419,16 +475,27 @@ class SimulatorWindow(QWidget):
         self.screen.update()
 
     def _tick(self):
-        if not self.screen.ign_on and self.screen.grace_sec > 0:
-            self.screen.grace_sec -= 1
-            self.screen.update()
+        now = time.monotonic()
+        dt, self._last_tick = min(1.0, now - self._last_tick), now
+        s = self.screen
+        if self.link:
+            for st in self.link.poll():
+                s.ign_v, s.bat_v = st.ign_v, st.bat_v
+                self._set_power(st.state, st.state in ("BOOTING_SBC", "RUNNING"))
+            s.link_ok = self.link.alive
+        if s.power_state == "GRACE_STOP":
+            s.grace_sec = max(0.0, s.grace_sec - dt)
+            if s.grace_sec == 0 and not self.link:
+                self._set_power("SHUTTING_DOWN", False)
+        s.ride(dt)
+        s.update()
 
     def keyPressEvent(self, e):
         k = e.key()
         if k in (Qt.Key_W, Qt.Key_Up):
-            self.screen.zoom = min(2.2, self.screen.zoom + 0.15)
+            self.screen.zoom = min(MAX_ZOOM, self.screen.zoom + 0.5)
         elif k in (Qt.Key_S, Qt.Key_Down):
-            self.screen.zoom = max(0.6, self.screen.zoom - 0.15)
+            self.screen.zoom = max(MIN_ZOOM, self.screen.zoom - 0.5)
         elif k in (Qt.Key_B, Qt.Key_Escape):
             self.next_page()
         elif k in (Qt.Key_Space, Qt.Key_Return):
@@ -438,8 +505,51 @@ class SimulatorWindow(QWidget):
         self.screen.update()
 
 
+def main():
+    ap = argparse.ArgumentParser(description="RydeX 800x480 HUD")
+    ap.add_argument("--map", type=Path, default=HERE / "maps/hyderabad.pmtiles")
+    ap.add_argument("--gpx", type=Path, default=HERE / "routes/charminar-ananthagiri.gpx")
+    ap.add_argument("--serial", help="ESP32-C3 supervisor UART, e.g. /dev/ttyS4")
+    ap.add_argument("--start-km", type=float, default=0.0, help="begin the replay this far along")
+    ap.add_argument("--zoom", type=float, default=15.5)
+    ap.add_argument("--page", type=int, choices=(0, 1, 2), default=0)
+    ap.add_argument("--night", action="store_true")
+    ap.add_argument("--screenshot", type=Path, help="save one 800x480 frame and exit")
+    args = ap.parse_args()
+
+    app = QApplication(sys.argv[:1])
+    renderer, map_error = None, ""
+    try:
+        renderer = MapRenderer(PMTiles(args.map), threaded=not args.screenshot)
+    except (OSError, ValueError) as exc:
+        map_error = f"No offline map\n{exc}\nRun tools/fetch_map.sh"
+    try:
+        route = Route.load(args.gpx)
+    except (OSError, ValueError, TypeError, SyntaxError) as exc:  # ParseError is a SyntaxError
+        route = None
+        print(f"No route loaded: {exc}", file=sys.stderr)
+    link = SupervisorLink(args.serial) if args.serial else None
+
+    win = SimulatorWindow(renderer, route, map_error, link)
+    s = win.screen
+    s.zoom = max(MIN_ZOOM, min(MAX_ZOOM, args.zoom))
+    s.page, s.day_mode = args.page, not args.night
+    s.ride_m = args.start_km * 1000
+    s.ride(0.0)
+    if args.screenshot:
+        win.timer.stop()
+        code = 0 if s.grab().save(str(args.screenshot)) else 1
+    else:
+        signal.signal(signal.SIGINT, lambda *_: app.quit())
+        win.show()
+        code = app.exec()
+        win.timer.stop()
+    if renderer:
+        renderer.close()
+    if link:
+        link.close()
+    return code
+
+
 if __name__ == "__main__":
-    app = QApplication(sys.argv)
-    win = SimulatorWindow()
-    win.show()
-    sys.exit(app.exec())
+    sys.exit(main())
