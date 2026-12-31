@@ -12,6 +12,7 @@
 | **12V→5V Buck** | **TI `LMR33630`** | HSOIC-8 | Automotive 36V-rated `5V @ 3A` step-down | Fed via 3A fuse + reverse FET + `SMBJ24A` TVS |
 | **Power-Path PMIC** | **TI `BQ24075`** | QFN-16 | Seamless 5V ↔ 1S LiPo power-path + charging | Keeps Radxa alive during short stops & safe shutdown |
 | **SBC Power Gate** | **TI `TPS22965`** (or `AP22811` / P-MOSFET) | WSON-8 / SOT-23 | Cuts Radxa 5V rail completely after `poweroff` | Controlled by `ESP32-C3` (`RADXA_5V_EN`) |
+| **5V Boost [TBD]** | Part not selected | — | Holds the Radxa at 5V from the LiPo after key-off | Missing from the original design; see `docs/power-budget.md` §4 |
 | **3.3V Buck** | **MPS `MP2162`** | QFN-8 | High-efficiency `3.3V @ 2A` rail | Powers `TFP401A`, `ESP32-C3`, GNSS, sensors |
 | **Backup Battery** | **1S 3.7V 2000 mAh LiPo** (w/ NTC + PCM) | Pouch w/ JST-PH | Powers safe Linux shutdown + short stops | Isolated away from buck inductors |
 | **GNSS** | **u-blox `MAX-M10S`** + top ceramic patch | Module / SMD + `u.FL` | Multi-constellation 5–10 Hz GPS/Galileo/BeiDou | Top patch on sun-hood roof away from HDMI EMI |
