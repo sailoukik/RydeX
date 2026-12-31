@@ -24,7 +24,7 @@
 	(fp_circle (center 0.20 0.20) (end 0.25 0.20) (layer F.Fab) (width 0.10))
 	(fp_circle (center -0.20 0.20) (end -0.15 0.20) (layer F.Fab) (width 0.10))
 	(fp_circle (center -0.76 -0.25) (end -0.71 -0.25) (layer F.SilkS) (width 0.10))
-	(model "${KIPRJMOD}/home/loukik/Projects/RydeX/hardware/rydex-carrier/elec/lib/rydex.3dshapes/FLIPCHIP-4_L0.8-W0.8-R2-C2-P0.40-TL.wrl"
+	(model "${KIPRJMOD}/../../lib/rydex.3dshapes/FLIPCHIP-4_L0.8-W0.8-R2-C2-P0.40-TL.step"
 		(offset (xyz 0.000 -0.000 -0.000))
 		(scale (xyz 1 1 1))
 		(rotate (xyz 0 0 270))

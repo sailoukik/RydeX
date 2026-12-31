@@ -14,7 +14,7 @@
                                     ┌──────── 5V_SYS ─────────────┘
          ┌──────────────────────────┼──────────────────────────┐
          ▼                          ▼                          ▼
-[TPS61165 LED Boost]     [Load Switch (TPS22965)]      [MP2162 3.3V 2A Buck]
+[TPS61165 LED Boost]     [Load Switch (TPS22965)]      [TLV62569 3.3V 2A Buck]
 (5V→12V @ 100mA, PWM)               │                          │
          │                          ▼                          ├──► [TFP401A HDMI→RGB]
          │                 [Radxa Zero 3W (2/4GB)]             ├──► [ESP32-C3 Supervisor]

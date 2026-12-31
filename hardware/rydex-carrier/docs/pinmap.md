@@ -16,7 +16,7 @@ Strapping pins (`IO2`, `IO8`, `IO9`) are intentionally kept pulled HIGH at boot 
 | **5** | `IO2` *(Strapping)* | `I2C_SDA` | Bidir (`4.7k` PU to `+3V3`) | Shared 400 kHz sensor/expander I2C SDA |
 | **22** | `IO8` *(Strapping)* | `I2C_SCL` | Output (`4.7k` PU to `+3V3`) | Shared 400 kHz sensor/expander I2C SCL |
 | **23** | `IO9` *(Strapping)* | `ESP_BOOT` | Input (`10k` PU + Tactile to GND) | USB DFU / boot button |
-| **12** | `IO0` (`ADC1_0`) | `IGN_12V_ADC` | Analog In (`28.7k / 5.49k + 100nF`) | Switched `+12V` ignition sense |
+| **12** | `IO0` (`ADC1_0`) | `IGN_12V_ADC` | Analog In (`28.7k / 5.49k`, `10k` series, `100nF`) | Switched `+12V` ignition sense |
 | **13** | `IO1` (`ADC1_1`) | `VBAT_ADC` | Analog In (`1M / 1M + 100nF`) | 1S LiPo backup voltage monitor |
 | **6** | `IO3` | `RADXA_5V_EN` | Output (`100k` PD to GND) | Enables `TPS22965` (`U_SW`) 5V to Radxa |
 | **18** | `IO4` | `BUZZER_PWM` | Output (`10k` PD + NPN/FET) | Turn chimes, TPMS warning, Crash-SOS |
@@ -86,7 +86,7 @@ Configured for **1-pixel/clock (`PIXS` = LOW)**, **24-bit RGB888**, **falling/ri
 | `P4` | `TFP401_SCDT` | Input |
 | `P5` | `AUX_FOG_EN` | Output (`100k` PD) |
 | `P6` | `BOOST_EN` | Output (`100k` PD) |
-| `P7` | `PWR_BTN` | Input, HIGH while held (`10k` series, `100k` PD) |
+| `P7` | `PWR_BTN` | Input, HIGH while held (`10k` series, `4.7k` PD) |
 
 ---
 

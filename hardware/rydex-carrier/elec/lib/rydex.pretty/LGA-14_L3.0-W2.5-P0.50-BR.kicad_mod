@@ -34,7 +34,7 @@
 	(fp_circle (center 1.50 1.25) (end 1.53 1.25) (layer F.Fab) (width 0.06))
 	(fp_circle (center 1.36 0.76) (end 1.43 0.76) (layer Cmts.User) (width 0.15))
 	(fp_circle (center 1.73 0.74) (end 1.80 0.74) (layer F.SilkS) (width 0.15))
-	(model "${KIPRJMOD}/home/loukik/Projects/RydeX/hardware/rydex-carrier/elec/lib/rydex.3dshapes/LGA-14_L3.0-W2.5-P0.50-BR.wrl"
+	(model "${KIPRJMOD}/../../lib/rydex.3dshapes/LGA-14_L3.0-W2.5-P0.50-BR.step"
 		(offset (xyz -0.000 0.000 -0.000))
 		(scale (xyz 1 1 1))
 		(rotate (xyz 0 0 180))

@@ -20,9 +20,9 @@
   * `README.md`, `docs/architecture.md`, `docs/power-budget.md`, `docs/bike-integration.md`, `docs/devlog.md`, `docs/HANDOFF.md`
   * `hardware/bom.md`, `hardware/schematic-notes.md`, `hardware/rydex-carrier/docs/pinmap.md`
 * **Hardware (`hardware/rydex-carrier/`):**
-  * `ato 0.15.9` and `easyeda2kicad v0.8.0` installed at `~/.local/bin/` (note: existing `hardware/rydex-carrier/ato.yaml` was scaffolded with `ato 0.2.69` before upgrading `ato` to `0.15.9`, so migrate `ato.yaml` to `requires-atopile: "0.15.9"` if continuing with `atopile`, or work directly in KiCad).
+  * `ato 0.15.9` is at `~/.local/bin/`, `easyeda2kicad` at `~/.local/share/uv/tools/atopile/bin/` (note: existing `hardware/rydex-carrier/ato.yaml` was scaffolded with `ato 0.2.69` before upgrading `ato` to `0.15.9`, so migrate `ato.yaml` to `requires-atopile: "0.15.9"` if continuing with `atopile`, or work directly in KiCad).
   * **Already downloaded** in `hardware/rydex-carrier/elec/lib/` (`rydex.kicad_sym`, `rydex.pretty/`, `rydex.3dshapes/`):
-    `ESP32-C3-MINI-1-N4` (`C2838502`), `TFP401APZPR` (`C962083`), `TPS22965DSGR` (`C122837`), `USBLC6-2SC6` (`C2827654`), `AT24C02` (`C688857`), `BMI270` (`C2836813`), `MMC5603NJ` (`C404328`), `BME280` (`C92489`), `VEML7700-TT` (`C1850416`). *(Note: `LM5175RHFR` and `STTH1R06A` entries remain in `rydex.kicad_sym` from an unused test fetch and should be ignored/cleaned.)*
+    `ESP32-C3-MINI-1-N4` (`C2838502`), `TFP401APZPR` (`C962083`), `TPS22965DSGR` (`C122837`), `USBLC6-2SC6` (`C2827654`), `AT24C02` (`C688857`), `BMI270` (`C2836813`), `MMC5603NJ` (`C404328`), `BME280` (`C92489`), `VEML7700-TT` (`C1850416`).
 * **ESP32-C3 Firmware (`firmware/supervisor-esp32c3/`):**
   * Verified compiles cleanly with `pio run` (`PlatformIO 6.2.0`).
 * **Linux HUD Simulator (`firmware/sbc-linux/rydex_sim.py`):**
@@ -33,10 +33,10 @@
 ---
 
 ## 3. Working Constraints & Next Tasks
-* **System Constraint:** Arch Linux; root `/` has ~5.4 GB free while `/home` has ~121 GB free. Keep user tools/virtualenvs in `/home/loukik`. `kicad` & `gh` are not yet installed via `pacman`.
+* **System Constraint:** Arch Linux; root `/` has ~5.4 GB free while `/home` has ~121 GB free. Keep user tools/virtualenvs in `/home/loukik`. KiCad 10 is installed as a user Flatpak: `flatpak run --command=kicad-cli org.kicad.KiCad` (run one copy at a time). `gh` is not installed.
 * **User Constraint:** Do **all zero-cost design/software/CAD work first** before ordering physical parts.
 * **Immediate Next Tasks:**
-  1. Fetch remaining verified LCSC KiCad parts (`LMR33630`, `BQ24075`, `MP2162`, `TPS61165`, `SMCJ18CA`, `AO4421`, `TPS2121`, `TPS61235P`, `TPS22918`, `XC6206P302MR`, `BAT54C`, `MAX-M10S`, `TCA9534`, `TYPE-C-31-M-12`, `Micro-HDMI`, `2×20` Radxa header, `40-pin 0.5 mm FPC`).
-  2. Complete full schematic & 4-layer PCB layout (`hardware/rydex-carrier/elec/layout/default/rydex-carrier.kicad_sch` & `.kicad_pcb`) following `hardware/schematic-notes.md`.
+  1. Schematic: the power sheet (`hardware/rydex-carrier/elec/layout/default/power.kicad_sch`) is drawn and checked. Next are the ESP32-C3/sensors, HDMI-to-panel and Radxa/GNSS sheets. All part symbols are in `elec/lib/`, except the Radxa and thumb-pod connectors' final choice.
+  2. Check footprint dimensions against datasheets, then do the 4-layer PCB layout following `hardware/schematic-notes.md`.
   3. HUD: supervisor-side features (auto-dimming, thumb-pod buttons over UART) and saved places.
-  4. Power tree is approved and settled: follow `docs/power-budget.md` §4 exactly for task 2. Supervisor power logic is tested on the PC with `firmware/supervisor-esp32c3/tests/run.sh`.
+  4. Power tree is approved and settled: follow `docs/power-budget.md` §4 exactly. Supervisor power logic is tested on the PC with `firmware/supervisor-esp32c3/tests/run.sh`.

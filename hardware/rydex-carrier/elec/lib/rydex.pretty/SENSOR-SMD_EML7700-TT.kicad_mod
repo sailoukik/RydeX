@@ -24,7 +24,7 @@
 	(fp_circle (center -3.40 0.46) (end -3.37 0.46) (layer F.Fab) (width 0.06))
 	(fp_circle (center -2.92 -0.13) (end -2.74 -0.13) (layer F.SilkS) (width 0.25))
 	(fp_circle (center -2.41 0.89) (end -2.21 0.89) (layer Cmts.User) (width 0.40))
-	(model "${KIPRJMOD}/home/loukik/Projects/RydeX/hardware/rydex-carrier/elec/lib/rydex.3dshapes/SENSOR-SMD_EML7700-TT.wrl"
+	(model "${KIPRJMOD}/../../lib/rydex.3dshapes/SENSOR-SMD_EML7700-TT.step"
 		(offset (xyz 0.000 1.040 -0.000))
 		(scale (xyz 1 1 1))
 		(rotate (xyz 0 0 0))

@@ -24,7 +24,7 @@
 	(fp_circle (center 0.51 -1.02) (end 0.61 -1.02) (layer Cmts.User) (width 0.20))
 	(fp_circle (center 0.51 -1.02) (end 0.61 -1.02) (layer F.SilkS) (width 0.20))
 	(fp_circle (center 0.00 0.89) (end 0.15 0.89) (layer F.SilkS) (width 0.30))
-	(model "${KIPRJMOD}/home/loukik/Projects/RydeX/hardware/rydex-carrier/elec/lib/rydex.3dshapes/LGA-8_L2.5-W2.5-H0.9-P0.65.wrl"
+	(model "${KIPRJMOD}/../../lib/rydex.3dshapes/LGA-8_L2.5-W2.5-H0.9-P0.65.step"
 		(offset (xyz 0.000 -0.000 -0.000))
 		(scale (xyz 1 1 1))
 		(rotate (xyz 0 0 0))

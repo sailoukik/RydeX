@@ -105,3 +105,12 @@
 * **USB-C / solar charging:** a second `TPS2121` lets a folding solar panel, power bank or wall charger top up the LiPo at about 2 W. The bike stays the main source.
 * **Power button:** starts RydeX from its own battery when the bike is off or dead.
 * **Supervisor firmware** now follows this design: full power-off after shutdown, battery mode and low-battery shutdown. The power logic has PC tests; nothing has run on a real ESP32-C3.
+
+---
+
+### 2026-12-31 — Power Schematic
+* **First real schematic sheet:** 103 parts in 12 blocks. A PDF copy is in `hardware/rydex-carrier/docs/schematic.pdf`.
+* **Checked:** all 291 connections in KiCad's netlist match the design list. KiCad's electrical check has no errors and one expected warning (`PWR_BTN` continues on the next sheet).
+* **3.3V converter** changed from `MP2162` to `TLV62569`, because the old part's datasheet could not be obtained.
+* **Hot-diode fix:** a stronger pull-down stops `BAT54C` leakage from looking like a power-button press.
+* **Not done yet:** footprint sizes against datasheets, circuit simulation and board layout.

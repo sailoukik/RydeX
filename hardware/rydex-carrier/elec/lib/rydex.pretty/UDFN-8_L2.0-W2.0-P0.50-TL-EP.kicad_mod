@@ -23,7 +23,7 @@
 	(fp_circle (center -1.00 -1.00) (end -0.97 -1.00) (layer F.Fab) (width 0.06))
 	(fp_circle (center -1.30 -0.75) (end -1.23 -0.75) (layer Cmts.User) (width 0.15))
 	(fp_circle (center -1.48 -0.75) (end -1.41 -0.75) (layer F.SilkS) (width 0.15))
-	(model "${KIPRJMOD}/home/loukik/Projects/RydeX/hardware/rydex-carrier/elec/lib/rydex.3dshapes/UDFN-8_L2.0-W2.0-H0.8-P0.50.wrl"
+	(model "${KIPRJMOD}/../../lib/rydex.3dshapes/UDFN-8_L2.0-W2.0-H0.8-P0.50.step"
 		(offset (xyz -914.320 685.480 -0.000))
 		(scale (xyz 1 1 1))
 		(rotate (xyz 0 0 0))

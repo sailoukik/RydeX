@@ -20,7 +20,7 @@
 | **5V Boost** | **TI `TPS61235PRWLR`** (`C544673`) | VQFN-9 | Holds 5.1V from the LiPo after key-off | See `docs/power-budget.md` §4 |
 | **3.3V Display/GNSS Switch** | **TI `TPS22918DBVR`** (`C131941`) | SOT-23-6 | Turns off `TFP401A`, panel logic and GNSS with the Radxa | `TFP401A` draws up to 10 mA even in power-down |
 | **GNSS Backup LDO** | **`XC6206P302MR`** (`C5148691`) | SOT-23 | 3.0V always-on for `V_BCKP` | Faster GPS fix at key-on |
-| **3.3V Buck** | **MPS `MP2162`** | QFN-8 | High-efficiency `3.3V @ 2A` rail | Powers `TFP401A`, `ESP32-C3`, GNSS, sensors |
+| **3.3V Buck** | **TI `TLV62569DBVR`** (`C141836`) | SOT-23-5 | `3.3V @ 2A` rail | Replaces `MP2162`, whose datasheet could not be obtained to check its pins; also far better stocked |
 | **Backup Battery** | **1S 3.7V 2000 mAh LiPo** (w/ NTC + PCM) | Pouch w/ JST-XH (3A) | Powers safe Linux shutdown + short stops | Pack and PCM ≥4A continuous; hot-charge rated; away from buck inductors |
 | **GNSS** | **u-blox `MAX-M10S`** + top ceramic patch | Module / SMD + `u.FL` | Multi-constellation 5–10 Hz GPS/Galileo/BeiDou | Top patch on sun-hood roof away from HDMI EMI |
 | **Sensors** | `BMI270` (IMU), `MMC5603NJ` (Mag), `BME280` (Baro), `VEML7700` (Lux) | SMD (I2C) | Lean/crash detect, stationary heading, elevation, auto-dimming | Shared 400 kHz I2C bus |

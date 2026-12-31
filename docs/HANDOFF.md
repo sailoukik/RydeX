@@ -35,7 +35,7 @@ Use this document (together with `CLAUDE.md` at the repo root) to continue seaml
 * **`enclosure/`:** Parametric OpenSCAD files `rydex_housing.scad` & `thumb_pod.scad`.
 * **`hardware/rydex-carrier/elec/lib/`:** Downloaded KiCad symbols, footprints, and `.step` 3D models for:
   * `ESP32-C3-MINI-1-N4` (`C2838502`), `TFP401APZPR` (`C962083`), `TPS22965DSGR` (`C122837`), `USBLC6-2SC6` (`C2827654`), `AT24C02` (`C688857`), `BMI270` (`C2836813`), `MMC5603NJ` (`C404328`), `BME280` (`C92489`), `VEML7700-TT` (`C1850416`).
-  * **Still needed:** `LMR33630`, `BQ24075`, `MP2162`, `TPS61165`, `SMCJ18CA`, `MAX-M10S`, `TCA9534`, 16-pin USB-C (`C165948`), Micro-HDMI, Radxa 40-pin header, and 40-pin 0.5 mm FPC (`C7502666`). *(EasyEDA rate-limited after rapid requests earlier—fetch cleanly in small spaced batches or use KiCad standard libraries.)*
+  * **Still needed:** `LMR33630`, `BQ24075`, `TLV62569`, `TPS61165`, `SMCJ18CA`, `MAX-M10S`, `TCA9534`, 16-pin USB-C (`C165948`), Micro-HDMI, Radxa 40-pin header, and 40-pin 0.5 mm FPC (`C7502666`). *(EasyEDA rate-limited after rapid requests earlier—fetch cleanly in small spaced batches or use KiCad standard libraries.)*
 
 ---
 

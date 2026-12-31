@@ -63,12 +63,13 @@ USB-C 5V (solar, power bank, charger) ──────────────
 
 5V_SYS ─┬► TPS22965 ► Radxa      (RADXA_5V_EN)
         ├► TPS61165 ► backlight
-        └► MP2162 ► 3V3 ─┬► ESP32-C3, sensors, expander
+        └► TLV62569 ► 3V3 ─┬► ESP32-C3, sensors, expander
                          └► TPS22918 ► 3V3_SW ► TFP401A, panel logic, MAX-M10S   (RADXA_5V_EN)
 LiPo ► XC6206 3.0V ► MAX-M10S V_BCKP (always on)
 ```
 
 ### 4.1 Holding 5V after key-off
+* **Drawn in:** `hardware/rydex-carrier/elec/layout/default/power.kicad_sch`.
 * **Boost: `TPS61235PRWLR`.** Fixed 5.1V, 2.3–4.5V input, up to 3.5A output. Fed straight from the LiPo (4.2V maximum), **not** from `BQ24075` `OUT`, which can sit above 4.5V while charging. Tie `CC` to `AGND`.
 * **Switch: `TPS2121RUXR`** power multiplexer, about 5 µs fast switchover, blocks reverse current. The ride load no longer passes through the charger, whose input limit is 1.5A.
 
@@ -84,7 +85,7 @@ LiPo ► XC6206 3.0V ► MAX-M10S V_BCKP (always on)
 * **Load check:** peak without charging is 6.75W. Riding, the buck supplies about 1.7A of its 3A, including charging. On battery the LiPo supplies up to about 2.3A at 3.3V.
 * **Battery connector:** `JST-PH` is a 2A connector, so use `JST-XH` (3A). The pack and its protection board must be rated for at least 4A continuous.
 * **Runtime estimate:** the 120 s grace period plus a 20 s shutdown uses about 0.2 Wh of 7.4 Wh.
-* **`MP2162` headroom:** solved, since it now always runs from 5V.
+* **3.3V buck:** now `TLV62569DBVR` (`45.3k / 10k`), always fed from 5V, so a low LiPo no longer matters. It replaces `MP2162`, whose datasheet could not be obtained to check its pins.
 
 ### 4.2 Surge protection
 * `SMBJ24A` clamps at 38.9V, above the 38V limit of the `LMR33630`. `SMCJ18CA` clamps at 29.2V (51.4A pulse), leaving 8.8V of margin. TVS figures are from the JLCPCB listings; check the chosen maker's datasheet at capture.
@@ -114,7 +115,7 @@ LiPo ► XC6206 3.0V ► MAX-M10S V_BCKP (always on)
 | USB-C `CC1`, `CC2` | `5.1k` each to `GND` | Asks for plain 5V. Total draw stays under the 500 mA USB default |
 
 * **Weak sun:** the `BQ24075` lowers its charge current when its input sags to about 4.3V, so a weak panel charges slowly instead of collapsing.
-* **Power button (`PWR_BTN`):** starts RydeX from the LiPo with the bike off or its battery dead. Hold about a second to start, hold 1.5 s to shut down. It drives `TPS61235P` `EN` through a `BAT54C` together with `BOOST_EN`.
+* **Power button (`PWR_BTN`):** starts RydeX from the LiPo with the bike off or its battery dead. Hold about a second to start, hold 1.5 s to shut down. It drives `TPS61235P` `EN` through a `BAT54C` together with `BOOST_EN`. The button line has a `4.7k` pull-down: a hot `BAT54C` leaks, and a weaker one could read as a button press.
 * **Plugging in USB alone does not start RydeX.** That way an empty battery always gets the full charge current. For bench flashing, hold the button or use 12V.
 * **ESD part:** leave the `USBLC6-2SC6` `VBUS` pin on its own `100 nF`, not on `VBUS`, so a faulty charger cannot destroy it.
 
