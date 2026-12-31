@@ -11,6 +11,7 @@ import sys
 import uuid
 from pathlib import Path
 
+import display_sheet
 import power_sheet
 import supervisor_sheet
 
@@ -25,12 +26,16 @@ GLOBAL = {"GND", "5V_SYS", "5V_RADXA", "+3V3", "3V3_SW", "3V0_BCKP", "RADXA_5V_E
           "12V_PROT", "5V_BOOST", "SHUTDOWN_REQ", "SYS_ALIVE", "SUP_UART_TX", "SUP_UART_RX", "TFP401_SCDT"}
 
 # Block size (w, h), blocks per row, height of the chips and of the small parts in a block, small parts per row, row spacing
+# bare_y replaces small_y in blocks without chips
 SHEETS = [
     dict(key="power", name="Power", paper="A1", w=190.5, h=127.0, cols=4, chip_y=40, small_y=78, slots=10, row=33.02,
          note="Values and reasons: docs/power-budget.md section 4", blocks=power_sheet.BLOCKS, flags=power_sheet.FLAGS),
     dict(key="supervisor", name="Supervisor and sensors", paper="A2", w=182.88, h=175.26, cols=3, chip_y=57,
          small_y=109, slots=9, row=43.18, note="Pin map: hardware/rydex-carrier/docs/pinmap.md",
          blocks=supervisor_sheet.BLOCKS, flags=[]),
+    dict(key="display", name="Display", paper="A1", w=190.5, h=203.2, cols=4, chip_y=90, small_y=172, bare_y=45,
+         slots=10, row=43.18, note="Pin map: hardware/rydex-carrier/docs/pinmap.md",
+         blocks=display_sheet.BLOCKS, flags=display_sheet.FLAGS),
 ]
 
 
@@ -133,7 +138,7 @@ class Sheet:
         tx, ty = x + tag[0], y + tag[1]
         hide = ref.startswith("#")
         self.out.append(
-            f'(symbol (lib_id "{lib_id}") (at {x:g} {y:g} 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) '
+            f'(symbol (lib_id "{lib_id}") (at {x:g} {y:g} 0) (unit 1) (exclude_from_sim no) (in_bom {"no" if ref.startswith("JP") else "yes"}) (on_board yes) '
             f'(dnp no) (uuid "{uid(self.key, "s", ref)}") {prop("Reference", ref, tx, ty, hide, just)} '
             f'{prop("Value", val, tx, ty + 2.54, hide, just)} {prop("Footprint", fp or own_fp, x, y, True)} '
             f'{prop("LCSC", lcsc, x, y, True)} (instances (project "{PROJECT}" (path "/{ROOT}/{self.path}" '
@@ -178,18 +183,20 @@ def build(syms, spec):
             sh.part(ref, lib_id, val, fp, lcsc, nets, snap(cx + k * step), snap(y0 + spec["chip_y"]),
                     (rr + 5.08, -1.27) if top_pin else (0, -hi - 7.62), "left" if top_pin else "")
         slot = row = 0
+        small_y = spec["small_y"] if big else spec.get("bare_y", spec["small_y"])
         for ref, lib_id, val, fp, lcsc, nets in small:
             horizontal = sh.syms.get(lib_id)[1]["1"][2] in (0, 180)
             width = 3 if horizontal else 1
             if slot + width > spec["slots"]:
                 slot, row = 0, row + 1
             sh.part(ref, lib_id, val, fp, lcsc, nets, snap(x0 + 12.7 + (slot + width // 2) * PITCH),
-                    snap(y0 + spec["small_y"] + row * spec["row"]), (0, -7.62 if lib_id == "Switch:SW_Push" else -5.08) if horizontal else (2.54, -1.27),
+                    snap(y0 + small_y + row * spec["row"]), (0, -7.62 if lib_id == "Switch:SW_Push" else -5.08) if horizontal else (2.54, -1.27),
                     "" if horizontal else "left")
             slot += width
-    fy = snap(15 + 3 * (H + 5) + 15)
+    fy = snap(15 + -(-len(spec["blocks"]) // spec["cols"]) * (H + 5) + 15)
+    first_flag = 1 + sum(len(other["flags"]) for other in SHEETS[:SHEETS.index(spec)])
     for k, net in enumerate(spec["flags"]):
-        sh.part(f"#FLG{k + 1:02d}", "power:PWR_FLAG", "PWR_FLAG", "", "", {"1": net}, snap(30 + k * 25.4), fy)
+        sh.part(f"#FLG{first_flag + k:02d}", "power:PWR_FLAG", "PWR_FLAG", "", "", {"1": net}, snap(30 + k * 25.4), fy)
     libs = "\n".join(sh.used.values())
     return (f'(kicad_sch (version 20250114) (generator "rydex_gen") (generator_version "1") (uuid "{uid(key, key)}") '
             f'(paper "{spec["paper"]}") (title_block (title "RydeX carrier: {spec["name"].lower()}") (rev "0.1") '

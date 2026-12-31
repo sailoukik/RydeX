@@ -124,3 +124,13 @@
 * **Capacitors from the datasheets:** 2.2 µF for `MMC5603NJ` and 10 µF for `VEML7700`.
 * **USB protection** clamps to 3.3V instead of `VBUS`, so the `ESP32-C3` cannot feed the charging input when no cable is plugged in.
 * **Not done yet:** footprint sizes against datasheets, sensor and thumb-pod firmware, any real hardware.
+
+---
+
+### 2026-12-31 — Display Schematic
+* **Third sheet:** HDMI socket, `TFP401A` converter, screen ID chip and the 40-pin panel connector.
+* **Checked:** all 699 connections across three sheets match the design lists, with no KiCad errors and two expected warnings (Radxa serial link). All 40 panel pins match the DWIN datasheet.
+* **Corrections from the datasheets:** converter pin 99 must be tied high, and the panel's `DISP` pin must rise at least 10 ms after its power. `DISP` now follows the converter's "picture present" signal instead of a plain pull-up.
+* **Unknown clock edge:** the panel datasheet does not give it, so a solder jumper allows either.
+* **Heat risk found:** the panel is rated for only 10–60 °C in use. Not solved yet.
+* **Not done yet:** screen ID data, backlight timing in firmware, footprint sizes, any real hardware.

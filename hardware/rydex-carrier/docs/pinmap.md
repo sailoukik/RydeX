@@ -31,20 +31,33 @@ Strapping pins (`IO2`, `IO8`, `IO9`) are intentionally kept pulled HIGH at boot 
 
 ---
 
-## 2. `TFP401APZPR` (U2 — `C962083`) ↔ `DWIN LI80480C050HA9098` (40-pin FPC)
+## 2. `TFP401APZPR` (U18 — `C962083`) ↔ `DWIN LI80480C050HA9098` (40-pin FPC)
 
 Configured for **1-pixel/clock (`PIXS` = LOW)**, **24-bit RGB888**, **falling/rising `ODCK` (`OCK_INV`)** per `ST7262` timing.
 
 ### Configuration Straps on `TFP401APZPR`
-* **Pin 1 (`DFO`):** `GND` (DE timing / normal output)
-* **Pin 2 (`~PD`):** `+3V3` via `10k` (or `BL_PWM`/expander enable so bridge sleeps when parked)
-* **Pin 3 (`ST`):** `+3V3` (High output drive strength)
-* **Pin 4 (`PIXS`):** `GND` (1 pixel per clock on `QE[23:0]`, `QO` unused)
-* **Pin 7 (`~STAG`):** `+3V3` (non-staggered outputs)
-* **Pin 9 (`~PDO`):** `+3V3` (outputs enabled)
-* **Pin 100 (`OCK_INV`):** `GND` or `+3V3` via selectable `0 Ω` jumper (check `ST7262` PCLK edge polarity during bring-up)
-* **Pin 96 (`EXT_RES`):** `510 Ω 1%` to `AVDD` (per TI TFP401A datasheet)
-* **Pin 8 (`SCDT`):** Sync Detect → I2C expander / `ESP32-C3` (keeps backlight off until valid HDMI clock is locked!)
+
+Checked against the TI datasheet (SLDS120H).
+
+* **To `GND`:** pin 1 (`DFO`, clock runs continuously), pin 4 (`PIXS`, 1 pixel per clock)
+* **To the converter's 3.3V:** pin 2 (`~PD`), pin 7 (`~STAG`), pin 9 (`~PDO`), pin 99 (`RSVD`, must be high)
+* **Pin 3 (`ST`):** `JP2`, joined to `GND` as made (low drive strength, less noise near GPS). Move it if the picture is unstable
+* **Pin 100 (`OCK_INV`):** `JP1`, joined high as made (data valid on the rising clock edge). The panel datasheet does not state its clock edge, so check this at bring-up
+* **Pin 96 (`EXT_RES`):** open. TI says a resistor here has no effect
+* **Pin 8 (`SCDT`):** HIGH while a picture arrives. Goes to the I2C expander, and through `1k` to the panel's `DISP`
+* `DVDD`, `OVDD`, `AVDD` and `PVDD` each have their own ferrite bead from `3V3_SW`
+
+### HDMI input
+
+* `J7` is a micro-HDMI socket. A short micro-HDMI to micro-HDMI cable runs to the Radxa.
+* `AT24C02` (`0x50`) holds the screen ID (EDID) and is powered by the Radxa's HDMI 5V. It is write-protected; bridge `JP3` only while programming it. The ID data itself is not written yet.
+
+### Panel timing and power order (DWIN datasheet)
+
+* **800×480 at 60 Hz:** clock 33.3 MHz (26.4–46.1), line 1056 clocks, frame 525 lines, front porch 210 clocks / 22 lines, sync pulse 36 clocks / 4 lines, both syncs negative.
+* **Turning on:** 3.3V, then at least 10 ms, then `DISP` high, then at least 250 ms of picture before the backlight.
+* **Turning off:** backlight off at least 5 ms before `DISP` goes low, then keep 3.3V for at least 100 ms.
+* `DISP` follows `SCDT` in hardware. **Firmware still has to** hold the backlight until 250 ms after `SCDT` goes high, and turn it off before the Radxa stops the picture.
 
 ### 24-bit RGB Mapping (`QE[23:0]` → 40-Pin 0.5 mm FPC)
 
@@ -53,12 +66,12 @@ Configured for **1-pixel/clock (`PIXS` = LOW)**, **24-bit RGB888**, **falling/ri
 | `LED_K` (TPS61165 SW/FB) | `LED_K` | **1** | Backlight Cathode |
 | `LED_A` (TPS61165 VOUT 12V) | `LED_A` | **2** | Backlight Anode (`12V @ 100mA`) |
 | `GND` | `GND` | **3, 29, 36** | Ground |
-| `+3V3` | `VDD` | **4** | LCD Digital Logic Power (`3.3V`) |
+| `3V3_SW` | `VDD` | **4** | LCD Digital Logic Power (`3.3V`) |
 | **30–37** (`QE16..QE23`) | `R0..R7` | **5–12** | 8-bit Red data |
 | **20–27** (`QE8..QE15`) | `G0..G7` | **13–20** | 8-bit Green data |
 | **10–17** (`QE0..QE7`) | `B0..B7` | **21–28** | 8-bit Blue data |
 | **44** (`ODCK`) | `DCLK` | **30** | Pixel Clock (via `22 Ω` series resistor) |
-| `+3V3` (via `10k` PU) | `DISP` | **31** | Display On/Off |
+| **8** (`SCDT`, via `1k`) | `DISP` | **31** | Display On/Off |
 | **48** (`HSYNC`) | `HSYNC` | **32** | Horizontal Sync |
 | **47** (`VSYNC`) | `VSYNC` | **33** | Vertical Sync |
 | **46** (`DE`) | `DE` | **34** | Data Enable |
@@ -113,5 +126,5 @@ Checked against the Radxa Zero 3W product brief. All GPIO is 3.3V.
 
 * Enable the `rk3568-uart4-m1` and `rk3568-uart5-m1` overlays from `radxa-overlays`.
 * `MAX-M10S`: `VCC` and `V_IO` from `3V3_SW`, `VIO_SEL` open, `V_BCKP` from the 3.0V LDO. Leave `TIMEPULSE` open: it shares a line with `SAFEBOOT_N`, which must not be held low at start.
-* `TFP401A`, panel `VDD` and `DISP`, and their pull-ups use `3V3_SW`, not the always-on `+3V3`.
+* `TFP401A` and panel `VDD` use `3V3_SW`, not the always-on `+3V3`.
 * The supervisor must release `SUP_UART_TX` while the Radxa is off.

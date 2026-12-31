@@ -21,7 +21,8 @@
    * Route the 24-bit `RGB888` + `PCLK` + `HSYNC`/`VSYNC`/`DE` lines cleanly to the 40-pin 0.5 mm FPC connector with `22 Ω` series damping on `PCLK` to minimize harmonic interference near GPS L1 (`1575.42 MHz`).
 3. **24-bit FPC Pinout (`DWIN LI80480C050HA9098`):**
    * `TFP401APZP` outputs full 24-bit `RGB888`, matching the panel's `R0–R7`, `G0–G7`, `B0–B7` pins 1:1 (leave touch pins `37–40` unconnected).
-   * **Verify exact pinout & `LED_A`/`LED_K` ratings on the physical panel's datasheet upon delivery before ordering PCBs.**
+   * All 40 pins and the backlight rating (12V, 100 mA) match the DWIN datasheet. Still check the physical panel, including which way its cable faces, before ordering PCBs.
+   * **Heat limits:** the panel is rated for 10–60 °C in use and `TFP401A` for 0–70 °C ambient. Direct sun on a parked or slow-moving bike could exceed 60 °C at the panel, so this needs an enclosure decision and a real test.
 4. **ESP32-C3 RF Keepout & GNSS Isolation:**
    * Keep all 4 copper layers clear beneath the `ESP32-C3-MINI-1` PCB antenna edge.
    * Mount the GNSS ceramic patch antenna on the top roof of the ASA enclosure/sun hood via `u.FL` coax away from `LMR33630`, `TPS61165`, and `TFP401A`.
