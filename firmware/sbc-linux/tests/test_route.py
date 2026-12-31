@@ -54,7 +54,7 @@ class RouteTest(unittest.TestCase):
 
     def test_bundled_route_end_to_end(self):
         r = Route.load(ROOT / "routes/charminar-ananthagiri.gpx")
-        self.assertAlmostEqual(r.length, 80209, delta=300)
+        self.assertAlmostEqual(r.length, 81600, delta=300)
         dists = [m.dist for m in r.maneuvers]
         self.assertEqual(dists, sorted(dists))
         self.assertEqual(r.maneuvers[-1].turn, "arrive")

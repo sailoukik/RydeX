@@ -62,3 +62,12 @@
 * **ESP32-C3 telemetry** is parsed from UART. Tested over a virtual serial port, not real hardware.
 * **Performance:** drawing the dense old city directly took up to 2.9 s per frame on the dev PC. After splitting the geometry and moving drawing to a worker thread, the UI thread takes about 5 ms per frame there. Not yet measured on the Radxa.
 * **Found power-tree issues** (no 5V on battery, surge clamp margin, GNSS pins); see `docs/power-budget.md` §4.
+
+---
+
+### 2026-12-31 — On-Device Routing & Automatic Rerouting
+* **Valhalla** now plans motorcycle routes on the device with no network. Chosen because it has a motorcycle profile and ready-made builds for both x86-64 and the Radxa's ARM64.
+* **Hyderabad routing data:** 103 MB, built from Geofabrik's South India file. On the dev PC an 82 km route plans in about 80 ms with about 100 MB of memory. Not yet measured on the Radxa.
+* **Rerouting:** after 4 s more than 60 m off route, a new route is planned on a worker thread.
+* **Two-wheeler bans matter:** the first sample ride came from a car router and used the ORR, which OSM closes to motorcycles. It is now replanned with the motorcycle profile, and a test guards this. OSM tags can be incomplete, so road signs win.
+* **Keep-left:** a regional extract lacks India's border, and Valhalla then assumes right-hand traffic. The build adds a stand-in border to fix this.

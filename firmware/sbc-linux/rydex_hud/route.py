@@ -1,8 +1,9 @@
-"""GPX route loading and along-route guidance (no routing engine needed).
+"""Routes and along-route guidance, for both GPX files and planned routes.
 
-Guidance follows a pre-planned GPX. Turn instructions come from <rtept> entries
-that carry a <type> (left, slight right, roundabout, arrive, ...). A plain track
-without them still gives distance remaining and off-route detection.
+Guidance itself needs no routing engine (see router.py for planning). For GPX,
+turn instructions come from <rtept> entries that carry a <type> (left, slight
+right, roundabout, arrive, ...). A plain track without them still gives distance
+remaining and off-route detection.
 """
 import math
 import xml.etree.ElementTree as ET
@@ -35,15 +36,18 @@ class Progress(NamedTuple):
 
 
 class Route:
-    def __init__(self, points, turns=(), pins=(), name=""):
-        """points: [(lat, lon)], turns: [(lat, lon, type, text)], pins: [(lat, lon, name)]"""
+    def __init__(self, points, turns=(), pins=(), name="", seconds=None):
+        """points: [(lat, lon)], turns: [(lat, lon, type, text)], pins: [(lat, lon, name)]
+
+        seconds: expected riding time, if the planner gave one.
+        """
         clean = []
         for pt in points:
             if not clean or pt != clean[-1]:
                 clean.append(pt)
         if len(clean) < 2:
             raise ValueError("route needs at least two distinct points")
-        self.points, self.pins, self.name = clean, list(pins), name
+        self.points, self.pins, self.name, self.seconds = clean, list(pins), name, seconds
         self.cum = [0.0]
         for a, b in zip(clean, clean[1:]):
             self.cum.append(self.cum[-1] + distance_m(*a, *b))

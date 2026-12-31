@@ -11,11 +11,12 @@ Controls (simulating the 4-button left-grip thumb pod):
   D           : Toggle Sun Day / Night Mode
 
 The map is real offline OpenStreetMap data (tools/fetch_map.sh) and the ride is a
-replay of a GPX route. With --serial the power state comes from the ESP32-C3.
+replay along the planned route or a GPX file. With --serial the power state comes from the ESP32-C3.
 RPM, gear, TPMS, lean, music and calls are still simulated.
 """
 
 import argparse
+import math
 import signal
 import sys
 import time
@@ -32,9 +33,11 @@ from rydex_hud.geo import angle_diff
 from rydex_hud.map_render import MAX_ZOOM, MIN_ZOOM, MapRenderer
 from rydex_hud.pmtiles import PMTiles
 from rydex_hud.route import Route
+from rydex_hud.router import Navigator, NoRoute, Router
 from rydex_hud.telemetry import SupervisorLink
 
 HERE = Path(__file__).resolve().parent
+CHARMINAR, ANANTHAGIRI = (17.3616, 78.4747), (17.3120, 77.8630)
 FRAME_MS = 66            # ~15 fps, enough for a map
 GRACE_S = 120            # must match GRACE_TIMEOUT_MS in the supervisor firmware
 BIKE_ANCHOR = QPointF(430, 315)
@@ -43,6 +46,13 @@ MAP_RESERVED = (QRect(14, 14, 300, 96), QRect(14, 336, 170, 88), QRect(545, 14, 
                 QRect(620, 414, 172, 18), QRect(412, 295, 36, 40))
 TURN_ANGLES = {"left": -90, "slight left": -45, "sharp left": -135, "right": 90,
                "slight right": 45, "sharp right": 135, "straight": 0, "uturn": 180}
+
+
+def lat_lon(text):
+    lat, lon = map(float, text.split(","))
+    if not (-85 <= lat <= 85 and -180 <= lon <= 180):
+        raise ValueError(text)
+    return lat, lon
 
 
 def format_distance(m):
@@ -65,7 +75,9 @@ class RydeXScreen(QWidget):
         self.page = 0  # 0=Map, 1=Telemetry, 2=Rally/Media
         self.day_mode = True
         self.zoom = 15.5
+        self.ride_path = route   # what the simulated bike rides; may leave the route
         self.ride_m = 0.0
+        self.nav_note = ""       # "Finding route..." or why planning failed
         self.progress = None
         self.lat, self.lon, self.heading = 17.3616, 78.4747, 0.0
         self.avg_kmh = 45.0
@@ -91,17 +103,27 @@ class RydeXScreen(QWidget):
         self.ride(0.0)
 
     def ride(self, dt):
-        """Advance the simulated position along the GPX route by dt seconds."""
-        if not self.route:
+        """Advance the simulated position by dt seconds and update guidance."""
+        if not self.ride_path:
             return
         if self.ign_on:
-            self.ride_m = min(self.route.length, self.ride_m + self.speed_kmh / 3.6 * dt)
+            self.ride_m = min(self.ride_path.length, self.ride_m + self.speed_kmh / 3.6 * dt)
             self.avg_kmh += (self.speed_kmh - self.avg_kmh) * min(1.0, dt / 60.0)
-        self.lat, self.lon, bearing = self.route.at(self.ride_m)
+        self.lat, self.lon, bearing = self.ride_path.at(self.ride_m)
         # Ease into turns instead of snapping the whole map round.
         turn = angle_diff(bearing, self.heading)
         self.heading = (self.heading + turn * (min(1.0, dt * 4) if dt else 1.0)) % 360
-        self.progress = self.route.progress(self.lat, self.lon, self.progress and self.progress.dist)
+        if self.route:
+            self.progress = self.route.progress(self.lat, self.lon,
+                                                self.progress and self.progress.dist)
+
+    def follow(self, route):
+        """Switch guidance (and the simulated rider) to a newly planned route."""
+        self.route = self.ride_path = route
+        self.progress = None
+        if route:
+            self.ride_m = route.progress(self.lat, self.lon).dist
+            self.ride(0.0)
 
     def paintEvent(self, _event):
         p = QPainter(self)
@@ -167,7 +189,7 @@ class RydeXScreen(QWidget):
         p.drawPolygon(QPolygonF([QPointF(0, -20), QPointF(15, 16), QPointF(0, 8), QPointF(-15, 16)]))
         p.restore()
 
-        if self.progress:
+        if self.progress or self.nav_note:
             self._draw_turn_card(p, card, accent)
 
         # Bottom-left Speed + Gear Pill
@@ -190,12 +212,18 @@ class RydeXScreen(QWidget):
     def _draw_turn_card(self, p, card, accent):
         pr = self.progress
         p.setBrush(QBrush(QColor("#0F172A") if self.day_mode else card))
-        p.setPen(QPen(QColor("#EF4444") if pr.off_route else accent, 2))
+        p.setPen(QPen(QColor("#EF4444") if pr is None or pr.off_route else accent, 2))
         p.drawRoundedRect(14, 14, 300, 96, 14, 14)
+        if pr is None:
+            p.setPen(QColor("#F8FAFC"))
+            p.setFont(QFont("Sans", 13, QFont.Bold))
+            p.drawText(QRect(28, 14, 274, 96), Qt.AlignVCenter | Qt.TextWordWrap, self.nav_note)
+            return
 
         turn = pr.next.turn if pr.next else ("arrive" if pr.remaining < 30 else "straight")
         if pr.off_route:
-            big, small = "OFF ROUTE", f"Route is {format_distance(pr.offset)} away"
+            big = "OFF ROUTE"
+            small = self.nav_note or f"Route is {format_distance(pr.offset)} away"
         elif turn == "arrive" and pr.remaining < 30:
             big, small = "ARRIVED", pr.next.text if pr.next else self.route.name
         else:
@@ -210,7 +238,11 @@ class RydeXScreen(QWidget):
         p.setFont(font)
         p.setPen(QColor("#CBD5E1"))
         p.drawText(95, 76, p.fontMetrics().elidedText(small, Qt.ElideRight, 210))
-        eta = time.localtime(time.time() + pr.remaining / (max(15.0, self.avg_kmh) / 3.6))
+        if self.route.seconds:
+            left = self.route.seconds * pr.remaining / self.route.length
+        else:
+            left = pr.remaining / (max(15.0, self.avg_kmh) / 3.6)
+        eta = time.localtime(time.time() + left)
         p.drawText(95, 98, f"ETA {time.strftime('%H:%M', eta)}  •  {pr.remaining / 1000:.1f} km")
 
     @staticmethod
@@ -372,9 +404,10 @@ class RydeXScreen(QWidget):
 
 
 class SimulatorWindow(QWidget):
-    def __init__(self, renderer=None, route=None, map_error="", link=None):
+    def __init__(self, renderer=None, route=None, map_error="", link=None, nav=None):
         super().__init__()
         self.link = link
+        self.nav = nav
         self.setWindowTitle("RydeX 800x480 Simulator (2026 XPulse 200 4V)")
         root = QHBoxLayout(self)
 
@@ -419,6 +452,11 @@ class SimulatorWindow(QWidget):
         chk_call = QCheckBox("Simulate Incoming Call")
         chk_call.toggled.connect(lambda v: self._set("incoming_call", v))
         pv.addWidget(chk_call)
+
+        btn_wrong = QPushButton("Take a wrong turn (test rerouting)")
+        btn_wrong.clicked.connect(self.wrong_turn)
+        btn_wrong.setEnabled(nav is not None)
+        pv.addWidget(btn_wrong)
 
         btn_page = QPushButton("Thumb Pod: BACK (Switch Page)")
         btn_page.clicked.connect(self.next_page)
@@ -488,7 +526,28 @@ class SimulatorWindow(QWidget):
             if s.grace_sec == 0 and not self.link:
                 self._set_power("SHUTTING_DOWN", False)
         s.ride(dt)
+        if self.nav:
+            self._navigate()
         s.update()
+
+    def _navigate(self):
+        s, nav = self.screen, self.nav
+        off = bool(s.progress and s.progress.off_route)
+        if nav.update((s.lat, s.lon), s.heading, off):
+            s.follow(nav.route)
+        s.nav_note = "Finding a route..." if nav.planning else nav.error
+
+    def wrong_turn(self):
+        """Send the simulated rider down another road, about 1.5 km to the side."""
+        s = self.screen
+        for side in (90, -90, 180):
+            a = math.radians(s.heading + side)
+            aim = (s.lat + 0.0135 * math.cos(a), s.lon + 0.0141 * math.sin(a))
+            try:
+                s.ride_path, s.ride_m = self.nav.router.plan((s.lat, s.lon), aim), 0.0
+                return
+            except NoRoute:
+                continue
 
     def keyPressEvent(self, e):
         k = e.key()
@@ -508,7 +567,13 @@ class SimulatorWindow(QWidget):
 def main():
     ap = argparse.ArgumentParser(description="RydeX 800x480 HUD")
     ap.add_argument("--map", type=Path, default=HERE / "maps/hyderabad.pmtiles")
-    ap.add_argument("--gpx", type=Path, default=HERE / "routes/charminar-ananthagiri.gpx")
+    ap.add_argument("--routing", type=Path, default=HERE / "maps/hyderabad-routing/tiles.tar")
+    ap.add_argument("--from", dest="start", type=lat_lon, default=CHARMINAR,
+                    metavar="LAT,LON", help="default: Charminar")
+    ap.add_argument("--to", type=lat_lon, default=ANANTHAGIRI,
+                    metavar="LAT,LON", help="default: Ananthagiri Hills")
+    ap.add_argument("--name", help="destination name to show")
+    ap.add_argument("--gpx", type=Path, help="follow this GPX instead of planning a route")
     ap.add_argument("--serial", help="ESP32-C3 supervisor UART, e.g. /dev/ttyS4")
     ap.add_argument("--start-km", type=float, default=0.0, help="begin the replay this far along")
     ap.add_argument("--zoom", type=float, default=15.5)
@@ -523,19 +588,36 @@ def main():
         renderer = MapRenderer(PMTiles(args.map), threaded=not args.screenshot)
     except (OSError, ValueError) as exc:
         map_error = f"No offline map\n{exc}\nRun tools/fetch_map.sh"
+    route = nav = None
+    gpx = args.gpx
+    if not gpx:
+        try:
+            nav = Navigator(Router(args.routing))
+        except (ImportError, OSError) as exc:
+            print(f"Routing is off, using the sample ride (see README): {exc}", file=sys.stderr)
+            gpx = HERE / "routes/charminar-ananthagiri.gpx"
     try:
-        route = Route.load(args.gpx)
+        if gpx:
+            route = Route.load(gpx)
+        else:
+            name = args.name or ("Ananthagiri Hills" if args.to == ANANTHAGIRI else "Destination")
+            nav.destination = args.to, name
+            route = nav.route = nav.router.plan(args.start, args.to, name)
+    except NoRoute as exc:
+        nav.error = f"No route: {exc}"
     except (OSError, ValueError, TypeError, SyntaxError) as exc:  # ParseError is a SyntaxError
-        route = None
         print(f"No route loaded: {exc}", file=sys.stderr)
     link = SupervisorLink(args.serial) if args.serial else None
 
-    win = SimulatorWindow(renderer, route, map_error, link)
+    win = SimulatorWindow(renderer, route, map_error, link, nav)
     s = win.screen
     s.zoom = max(MIN_ZOOM, min(MAX_ZOOM, args.zoom))
     s.page, s.day_mode = args.page, not args.night
     s.ride_m = args.start_km * 1000
     s.ride(0.0)
+    if not route:
+        s.lat, s.lon = args.start
+        s.nav_note = nav.error if nav else ""
     if args.screenshot:
         win.timer.stop()
         code = 0 if s.grab().save(str(args.screenshot)) else 1
@@ -548,6 +630,8 @@ def main():
         renderer.close()
     if link:
         link.close()
+    if nav:
+        nav.close()
     return code
 
 
