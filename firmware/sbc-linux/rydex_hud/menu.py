@@ -3,6 +3,7 @@ from .places import CATEGORIES
 
 SEARCH = "Search by name"
 STOP_NAVIGATION = "Stop navigation"
+MUTE, UNMUTE = "Mute voice", "Unmute voice"
 MOVING_KMH = 5
 MAX_TYPED = 24
 
@@ -21,6 +22,7 @@ class DestinationMenu:
         self.notice = ""
         self._where = (0.0, 0.0)
         self._navigating = False
+        self.muted = None    # None hides the voice entry
 
     @property
     def is_open(self):
@@ -32,6 +34,8 @@ class DestinationMenu:
     def open(self, lat, lon, navigating):
         self._where, self._navigating = (lat, lon), navigating
         extra = [STOP_NAVIGATION] if navigating else []
+        if self.muted is not None:
+            extra.append(UNMUTE if self.muted else MUTE)
         self._show("main", "GO TO", [*(f"Nearest {c if c.isupper() else c.lower()}" for c in CATEGORIES), SEARCH, *extra])
 
     def close(self):
@@ -68,7 +72,7 @@ class DestinationMenu:
         self.open(*self._where, self._navigating)
 
     def action(self, speed_kmh):
-        """Returns the chosen Place, STOP_NAVIGATION, or None."""
+        """Returns the chosen Place, STOP_NAVIGATION, MUTE, UNMUTE, or None."""
         if not self.items:
             return None
         item = self.items[self.index]
@@ -83,7 +87,7 @@ class DestinationMenu:
             else:
                 self.type(item)
             return None
-        if item == STOP_NAVIGATION:
+        if item in (STOP_NAVIGATION, MUTE, UNMUTE):
             self.close()
             return item
         if item == SEARCH:

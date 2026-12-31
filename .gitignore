@@ -40,3 +40,6 @@ Thumbs.db
 
 # Offline map extracts (re-create with firmware/sbc-linux/tools/fetch_map.sh)
 firmware/sbc-linux/maps/
+
+# Offline voice (re-create with firmware/sbc-linux/tools/fetch_voice.sh)
+firmware/sbc-linux/voices/

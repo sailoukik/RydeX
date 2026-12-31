@@ -34,11 +34,13 @@ from PySide6.QtWidgets import (
 from rydex_hud.geo import angle_diff, bearing_deg
 from rydex_hud.gps import GpsLog, GpsReceiver, GpsTracker
 from rydex_hud.map_render import MAX_ZOOM, MIN_ZOOM, MapRenderer
-from rydex_hud.menu import STOP_NAVIGATION, DestinationMenu
+from rydex_hud.menu import MUTE, STOP_NAVIGATION, UNMUTE, DestinationMenu
 from rydex_hud.places import Place, Places
 from rydex_hud.pmtiles import PMTiles
+from rydex_hud.prompts import PromptPlanner
 from rydex_hud.route import Route
 from rydex_hud.router import Navigator, NoRoute, Router
+from rydex_hud.speech import Speaker, find_player, piper_voice
 from rydex_hud.telemetry import SupervisorLink
 
 HERE = Path(__file__).resolve().parent
@@ -517,11 +519,12 @@ class RydeXScreen(QWidget):
 
 
 class SimulatorWindow(QWidget):
-    def __init__(self, renderer=None, route=None, map_error="", link=None, nav=None, gps=None):
+    def __init__(self, renderer=None, route=None, map_error="", link=None, nav=None, gps=None, speaker=None):
         super().__init__()
         self.link = link
         self.nav = nav
         self.gps, self.tracker = gps, GpsTracker()
+        self.speaker, self.prompts = speaker, PromptPlanner()
         self.start_to = None     # (lat, lon), name: planned at the first GPS fix
         self.setWindowTitle("RydeX 800x480 Simulator (2026 XPulse 200 4V)")
         root = QHBoxLayout(self)
@@ -568,6 +571,12 @@ class SimulatorWindow(QWidget):
         chk_call = QCheckBox("Simulate Incoming Call")
         chk_call.toggled.connect(lambda v: self._set("incoming_call", v))
         pv.addWidget(chk_call)
+
+        self.chk_voice = QCheckBox("Voice prompts")
+        self.chk_voice.setChecked(speaker is not None)
+        self.chk_voice.setEnabled(speaker is not None)
+        self.chk_voice.toggled.connect(lambda on: self._set_muted(not on))
+        pv.addWidget(self.chk_voice)
 
         btn_wrong = QPushButton("Take a wrong turn (test rerouting)")
         btn_wrong.clicked.connect(self.wrong_turn)
@@ -647,6 +656,9 @@ class SimulatorWindow(QWidget):
         choice = s.menu.action(s.speed_kmh)
         if choice is None:
             return
+        if choice in (MUTE, UNMUTE):
+            self.chk_voice.setChecked(choice == UNMUTE)
+            return
         # The simulated bike keeps riding its old road until a new route arrives.
         s.route = s.progress = None
         if choice == STOP_NAVIGATION:
@@ -686,7 +698,25 @@ class SimulatorWindow(QWidget):
             s.ride(dt)
         if self.nav:
             self._navigate()
+        if self.speaker:
+            self._speak()
         s.update()
+
+    def _set_muted(self, muted):
+        self.speaker.set_muted(muted)
+        if self.screen.menu:
+            self.screen.menu.muted = muted
+
+    def _speak(self):
+        s = self.screen
+        prompt = self.prompts.update(s.route, s.progress, s.speed_kmh, self.nav.error if self.nav else "",
+                                     s.gps_ok, self.speaker.busy)
+        if prompt:
+            self.speaker.say(prompt.text, prompt.urgent)
+        elif s.progress and s.progress.next and s.progress.to_next < 1000:
+            soon = self.prompts.now_text(s.route, s.progress.next)
+            if soon:
+                self.speaker.prepare(soon)
 
     def _read_gps(self, dt):
         s, tracker = self.screen, self.tracker
@@ -762,6 +792,8 @@ def main():
     ap.add_argument("--gps", help="GPS receiver serial port, e.g. /dev/ttyS2")
     ap.add_argument("--gps-baud", type=int, default=9600, choices=(4800, 9600, 38400, 57600, 115200))
     ap.add_argument("--gps-log", type=Path, help="play back a recorded NMEA file as live GPS")
+    ap.add_argument("--voice", type=Path, default=HERE / "voices/en_GB-cori-medium.onnx")
+    ap.add_argument("--mute", action="store_true", help="start without spoken prompts")
     ap.add_argument("--start-km", type=float, default=0.0, help="begin the replay this far along")
     ap.add_argument("--zoom", type=float, default=15.5)
     ap.add_argument("--page", type=int, choices=(0, 1, 2), default=0)
@@ -807,7 +839,16 @@ def main():
         print(f"No route loaded: {exc}", file=sys.stderr)
     link = SupervisorLink(args.serial) if args.serial else None
 
-    win = SimulatorWindow(renderer, route, map_error, link, nav, gps)
+    speaker = None
+    if not args.screenshot:
+        try:
+            if not args.voice.exists():
+                raise FileNotFoundError(f"{args.voice} (run tools/fetch_voice.sh)")
+            speaker = Speaker(lambda: piper_voice(args.voice), find_player())
+        except OSError as exc:
+            print(f"Voice is off: {exc}", file=sys.stderr)
+
+    win = SimulatorWindow(renderer, route, map_error, link, nav, gps, speaker)
     win.start_to = start_to
     s = win.screen
     s.gps_ok = False if gps else None
@@ -823,6 +864,9 @@ def main():
             s.menu = DestinationMenu(Places(args.map.with_suffix(".places.sqlite")))
         except sqlite3.Error as exc:
             print(f"Place search is off, run tools/build_places.py: {exc}", file=sys.stderr)
+    if speaker:
+        win._set_muted(args.mute)
+        win.chk_voice.setChecked(not args.mute)
     if args.screenshot:
         win.timer.stop()
         code = 0 if s.grab().save(str(args.screenshot)) else 1
@@ -839,6 +883,8 @@ def main():
         nav.close()
     if gps:
         gps.close()
+    if speaker:
+        speaker.close()
     return code
 
 

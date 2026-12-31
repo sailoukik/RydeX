@@ -86,3 +86,10 @@
 * **HUD follows a real NMEA receiver** (`--gps`) or a recorded log (`--gps-log`), smoothing between fixes and keeping the bike on the route line when within 20 m.
 * **Safety behaviour:** a lost signal is shown and never triggers a reroute; heading is held when stopped; ETA uses satellite time.
 * **Tested with** real recordings from the gpsd project (including a u-blox NEO-M8N) for parsing, and synthetic noisy rides for tracking and rerouting. No `MAX-M10S` hardware yet, and the real recordings contain no fast riding.
+
+---
+
+### 2026-12-31 — Spoken Turn Prompts
+* **Offline voice:** Piper `en_GB-cori-medium` (63 MB), generated on the device. About 16 times faster than real time on the dev PC; not yet measured on the Radxa.
+* **Timing depends on speed:** "turn now" comes about 4 s before the turn, is prepared in advance and interrupts other speech. Ordinary prompts wait their turn, so the distance they mention stays right.
+* **Also spoken:** route start, new route, left the route, GPS lost, arrival.
