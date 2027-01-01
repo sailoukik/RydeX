@@ -2,7 +2,7 @@
 
 ![Placement](placement.png)
 
-100 × 80 mm, 4 layers, all parts on one side. The parts face the back of the unit, away from the rider. No tracks are drawn yet.
+100 × 80 mm, 4 layers, all parts on one side. The parts face the back of the unit, away from the rider. Tracks: [routing.md](routing.md).
 
 ## Why it is laid out this way
 
@@ -23,9 +23,9 @@
 
 ## How it is made
 
-`tools/board_plan.py` holds the chosen positions. `tools/place_board.py` finds places for the small parts, `tools/build_board.py` writes the KiCad board and `tools/draw_plan.py` the picture. `build_board.py` overwrites the board, so stop using it once tracks are drawn.
+`tools/board_plan.py` holds the chosen positions. `tools/make_board.sh` runs every step.
 
 ## Checked
 
-* KiCad's rule check: no errors, no overlaps, board and schematic agree. 499 connections are still to be drawn. 61 warnings are about printed labels only.
+* KiCad's rule check: no errors, no overlaps, board and schematic agree.
 * Each chip's supply pins have a capacitor within 5 mm. This check led to three new 1 µF capacitors: `C87` at `U2`, `C88` and `C89` at `U3`.

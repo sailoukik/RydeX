@@ -170,3 +170,12 @@
 * **Size:** 154 × 100 × 36 mm plus the 35 mm hood. Inside it grew 8.5 mm in width and 4.7 mm in depth, more than first estimated, because the battery needs room and so do the case screws.
 * **Added:** seal groove, cable glands, USB-C, power button, breather, light sensor window, GPS antenna box. Mount inserts no longer go through the wall.
 * **Collision check:** nothing touches, using stand-ins for the tall and loose parts. Not printed yet.
+
+---
+
+### 2027-01-01 — Board Routed
+* **All 499 connections drawn** on 4 layers, no KiCad errors. Details in `hardware/rydex-carrier/docs/routing.md`.
+* **HDMI pairs, GPS line and strong currents by hand,** the rest by Freerouting, run offline.
+* **New checks found what KiCad does not:** up to 3.5 A going through a single small hole, and 99 holes inside small solder pads. All fixed.
+* **Freerouting's `via_in_pad=false` setting did not work** (146 holes in pads instead of 99). Closing each pad in its input file did.
+* Not checked: heat, radio performance, real hardware.

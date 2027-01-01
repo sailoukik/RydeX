@@ -11,7 +11,7 @@ import sys
 
 import numpy as np
 
-from board_plan import CONVERTER_SUPPLY, FIXED, H, NEXT_TO, SLOT, W
+from board_plan import CONVERTER_SUPPLY, FIXED, H, KEEP_CLEAR, NEXT_TO, SLOT, W
 from gen_sheets import GLOBAL, SHEETS
 
 GAP, EDGE, GRID = 0.2, 0.5, 0.25
@@ -101,7 +101,7 @@ def search(ref, want, cap, window, step):
                 for px, py in mine:
                     nearest = np.minimum(nearest, np.hypot(fx - x - px, fy - y - py) + extra)
             score += nearest * (2.5 if cap else 0.5 if net in GLOBAL and ref not in NEXT_TO else 1)
-        for o in [o for _, o, _ in placed.values()] + [SLOT]:
+        for o in [o for _, o, _ in placed.values()] + [SLOT, *KEEP_CLEAR]:
             score[(x + b[0] < o[2] + GAP) & (x + b[2] > o[0] - GAP) & (y + b[1] < o[3] + GAP) & (y + b[3] > o[1] - GAP)] = np.inf
         k = np.unravel_index(score.argmin(), score.shape)
         if score[k] < (best[0] if best else np.inf):

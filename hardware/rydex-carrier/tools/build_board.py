@@ -22,6 +22,9 @@ X0, Y0 = 50, 50  # where the board's top left corner sits on the page
 mm = pcbnew.FromMM
 
 
+PRINTED = {"J1", "J3", "J4", "J8", "J9", "J10", "SW1", "SW2", "TP1", "U1", "U11", "U18", "Q1", "L1", "L2"}
+
+
 def at(x, y):
     return pcbnew.VECTOR2I(mm(X0 + x), mm(Y0 + y))
 
@@ -59,7 +62,7 @@ for ref, (x, y, angle) in positions.items():
     fp.Value().SetVisible(False)
     fp.Reference().SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8)))
     fp.Reference().SetTextThickness(mm(0.12))
-    if ref[0] in "RCLF" or ref in ("D5", "D6"):  # too crowded to print, still shown on the assembly layer
+    if ref not in PRINTED:  # too crowded to print, still shown on the assembly layer
         fp.Reference().SetLayer(pcbnew.F_Fab)
     board.Add(fp)
 

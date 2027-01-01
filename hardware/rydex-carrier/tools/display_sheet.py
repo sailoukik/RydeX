@@ -14,10 +14,12 @@ def bus(first, name):  # eight pins in a row, bit 0 first
     return {str(first + i): f"LCD_{name}{i}" for i in range(8)}
 
 
-def esd(ref, a, b):  # pins 6, 7, 9 and 10 only carry the traces straight through
+def esd(ref, a, b):
+    """Pins 6, 7, 9 and 10 only carry the traces straight through. The four channels are identical, N comes first because
+    that is the order at the HDMI socket."""
     return (ref, "Power_Protection:TPD4EUSB30", "TPD4E05U06DQAR", "Package_SON:USON-10_2.5x1.0mm_P0.5mm", "C138714",
-            {"1": a + "P", "10": a + "P", "2": a + "N", "9": a + "N", "4": b + "P", "7": b + "P", "5": b + "N",
-             "6": b + "N", "3": G, "8": G})
+            {"1": a + "N", "10": a + "N", "2": a + "P", "9": a + "P", "4": b + "N", "7": b + "N", "5": b + "P",
+             "6": b + "P", "3": G, "8": G})
 
 
 def jumper(ref, val, one, middle, three):  # joined 1-2 as made
@@ -60,7 +62,7 @@ BLOCKS = [
         r("R64", "10k", "HDMI_5V", "EDID_WP"), c("C61", "100n", "HDMI_5V"),
         two("JP3", "Jumper:SolderJumper_2_Open", "WRITE ID", "Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm", "",
             "EDID_WP", G)]),
-    ("HDMI STATIC PROTECTION\nNext to the HDMI socket", [esd("U20", "D2", "D1"), esd("U21", "D0", "CK")], []),
+    ("HDMI STATIC PROTECTION\nNext to the HDMI socket", [esd("U20", "D1", "D2"), esd("U21", "CK", "D0")], []),
     ("CONVERTER SUPPLIES\nOne 10n at each supply pin", [],
      supply(2, DVDD, 62, 3) + supply(3, OVDD, 66, 5) + supply(4, AVDD, 72, 4) + supply(5, PVDD, 77, 3)),
 ]
