@@ -162,3 +162,11 @@
 * **Mistakes caught by KiCad's rule check:** unconnected holes under the HDMI converter and a 0.1 mm gap between 5V and ground on the USB-C socket. Both fixed.
 * **Three small capacitors added** at the power switches. 771 of 771 connections match, no KiCad errors.
 * **Enclosure** must grow by about 4 mm in width and 3 mm in depth. Not changed yet.
+
+---
+
+### 2027-01-01 — Enclosure Redesigned Around the Board
+* **The old model could not be assembled:** nothing held the screen, and the case had no joint. It is now three prints: front with hood, retainer frame, rear shell.
+* **Size:** 154 × 100 × 36 mm plus the 35 mm hood. Inside it grew 8.5 mm in width and 4.7 mm in depth, more than first estimated, because the battery needs room and so do the case screws.
+* **Added:** seal groove, cable glands, USB-C, power button, breather, light sensor window, GPS antenna box. Mount inserts no longer go through the wall.
+* **Collision check:** nothing touches, using stand-ins for the tall and loose parts. Not printed yet.

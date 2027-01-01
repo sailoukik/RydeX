@@ -14,19 +14,12 @@
 * **GPS and ESP32** sit on the right, furthest from HDMI. The ESP32's antenna is at the board edge.
 * **Heat and noise:** the 12V converter and its coil are at the bottom right, about 45 mm from the compass.
 
-## Enclosure changes needed
+## Enclosure
 
-`enclosure/rydex_housing.scad` is not changed yet. Inside space now and needed:
+`enclosure/rydex_housing.scad` is built around this board: 142 × 88.6 × 29.5 mm inside, checked for collisions by `enclosure/tools/check_fit.sh`. If a connector, screw hole or tall part moves, change the stand-ins there too.
 
-| | Now | Needed | Reason |
-| :--- | :--- | :--- | :--- |
-| Width | 133.5 mm | 137.5 mm | 34 mm beside the board for the battery and HDMI lead |
-| Height | 88.6 mm | 88.6 mm | Fits, board 1 mm from the bottom wall |
-| Depth | 24.8 mm | about 28 mm | Panel 3 + cable gap 4 + board 1.6 + Radxa 11 + 1.6 + its parts 3.5, plus clearance |
-
-* Battery space: about 34 × 50 × 10 mm.
-* A sealed USB-C opening in the bottom wall, a small clear window over the light sensor `U16`, and a breather membrane for the pressure sensor `U15`.
-* `J5` and `J6` face the top edge, with about 7 mm for their plugs and wires.
+* The board screws to a frame behind the screen (`H1`, `H3`, `H5`, `H6`, `H7`), not to the rear shell, because the screen cable plugs in from the back.
+* Pins on the front of the board must be trimmed to 1 mm or less and taped, since the screen cable lies against them.
 
 ## How it is made
 
