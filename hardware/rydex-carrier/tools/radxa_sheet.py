@@ -33,6 +33,6 @@ BLOCKS = [
         # 33R keeps a shorted cable near 100 mA, VCC_RF allows 250 mA at most
         r("R70", "33 0.5W", "GNSS_VCC_RF", "ANT_BIAS", "Resistor_SMD:R_1206_3216Metric"), c("C86", "10n", "ANT_BIAS"),
         two("L5", "Device:L", "27n", "Inductor_SMD:L_0402_1005Metric", "", "ANT_BIAS", "GNSS_RF")]),
-    ("LINUX CONSOLE PADS AND RADXA STANDOFFS\n1500000 baud, 3.3V", [],
-     [pad("TP1", "DBG_TX"), pad("TP2", "DBG_RX"), pad("TP3", G), *[hole(f"H{n}") for n in range(1, 5)]]),
+    ("LINUX CONSOLE PADS, RADXA STANDOFFS (H1-H4) AND BOARD SCREWS (H5-H7)\n1500000 baud, 3.3V", [],
+     [pad("TP1", "DBG_TX"), pad("TP2", "DBG_RX"), pad("TP3", G), *[hole(f"H{n}") for n in range(1, 8)]]),
 ]

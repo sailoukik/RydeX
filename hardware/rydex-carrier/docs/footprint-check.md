@@ -23,4 +23,9 @@ Pad positions, sizes and numbering of the footprints in `elec/lib/rydex.pretty/`
 
 * KiCad's own footprints for the JST, XH and `u.FL` connectors, buttons, `C1`, `C14`, jumpers and standard chip sizes. Only the package name was compared with the part listing.
 * Heights and clearances, such as what fits under the Radxa (the socket is 8.5 mm tall).
-* **Which end of the screen cable is pin 1**: see `hardware/schematic-notes.md`. Confirm before layout fixes the position of `J8`.
+
+## Found later by KiCad's rule check, now fixed
+
+* `U18`: the nine holes under the heat pad had no pad number, so they were not connected to ground.
+* `J2`: only 0.1 mm between the 5V and ground pads. Pads narrowed to 0.6 mm, leaving 0.2 mm.
+* `U4`: heat pad reduced to 1.68 mm for 0.2 mm clearance.

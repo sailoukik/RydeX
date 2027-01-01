@@ -153,3 +153,12 @@
 * **Footprints:** all custom ones compared with maker drawings or KiCad's own; no wrong pin numbering found. The USB-C locating holes were set to plated, now fixed. Details in `hardware/rydex-carrier/docs/footprint-check.md`.
 * **Open before layout:** which end of the screen cable is pin 1.
 * **Checked again after the changes:** 762 of 762 connections, no KiCad errors or warnings.
+
+---
+
+### 2027-01-01 — Board Outline and Placement
+* **100 × 80 mm, 4 layers, one-sided assembly:** all 224 parts placed. No tracks yet. Picture and reasons in `hardware/rydex-carrier/docs/placement.md`.
+* **Screen cable direction worked out** from a sibling panel's drawing. Still to be confirmed with a meter on the real panel.
+* **Mistakes caught by KiCad's rule check:** unconnected holes under the HDMI converter and a 0.1 mm gap between 5V and ground on the USB-C socket. Both fixed.
+* **Three small capacitors added** at the power switches. 771 of 771 connections match, no KiCad errors.
+* **Enclosure** must grow by about 4 mm in width and 3 mm in depth. Not changed yet.

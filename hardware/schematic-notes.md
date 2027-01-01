@@ -23,7 +23,7 @@
 3. **24-bit FPC Pinout (`DWIN LI80480C050HA9098`):**
    * `TFP401APZP` outputs full 24-bit `RGB888`, matching the panel's `R0–R7`, `G0–G7`, `B0–B7` pins 1:1 (leave touch pins `37–40` unconnected).
    * All 40 pins and the backlight rating (12V, 100 mA) match the DWIN datasheet. Still check the physical panel, including which way its cable faces, before ordering PCBs.
-   * **Cable direction [OPEN]:** the DWIN drawing does not show legibly which end is pin 1. `J8` has contacts on both faces, so a cable inserted upside down still connects, but in reverse order, which puts backlight voltage on the wrong pins. Confirm pin 1 on the real panel before fixing the position of `J8`.
+   * **Cable direction:** worked out from a sibling panel's drawing, see `hardware/rydex-carrier/docs/placement.md`. `J8` has contacts on both faces, so a cable inserted upside down still connects, but in reverse order, which puts backlight voltage on the wrong pins. Check pin 1 on the real panel with a meter before plugging it in.
    * **Heat [DECIDED 2027-01-01]:** the panel stays, with a shade fitted. It is rated 10–60 °C in use, so measure its temperature in direct sun. The HDMI converter is the automotive version (85 °C). Fallback panels with the same outline and pin order:
      * DWIN `LN80480T050IA9098`: −20–70 °C, 900 nits, but TN with only a 50° viewing angle from above. No board changes found.
      * Display Visions `EA TFT050-84AINN`: −30–80 °C, 1000 nits, IPS. Backlight is 30V 40 mA: change `R30` to about `5 Ω`. `D5` is already a 60V part.

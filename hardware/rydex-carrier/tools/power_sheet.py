@@ -34,7 +34,7 @@ BLOCKS = [
     ], [r("R6", "20.5k", "5V_MAIN", "MUX_PR1"), r("R7", "10k", "MUX_PR1", G),
         r("R8", "24.9k", "5V_BOOST", "MUX_CP2"), r("R9", "10k", "MUX_CP2", G),
         r("R10", "30.1k", "MUX_ILM", G), c("C11", "100n", "MUX_SS"),
-        c("C12", "22u 10V", "5V_SYS", fp="C12"), c("C13", "22u 10V", "5V_SYS", fp="C12"),
+        c("C87", "1u", "5V_BOOST"), c("C12", "22u 10V", "5V_SYS", fp="C12"), c("C13", "22u 10V", "5V_SYS", fp="C12"),
         two("C14", "Device:C_Polarized", "100u 10V", "Capacitor_Tantalum_SMD:CP_EIA-7343-15_Kemet-W", "C19192481",
             "5V_SYS", G)]),
     ("USB-C / SOLAR INPUT\nCharges only. Cut off above ~6V", [
@@ -48,7 +48,7 @@ BLOCKS = [
     ], [r("R11", "5.1k", "USB_CC1", G), r("R12", "5.1k", "USB_CC2", G), c("C15", "4.7u 25V", "VBUS", fp="C8"),
         r("R13", "33k", "5V_MAIN", "CHG_PR1"), r("R14", "10k", "CHG_PR1", G),
         r("R15", "46.4k", "VBUS", "CHG_OV2"), r("R16", "10k", "CHG_OV2", G),
-        r("R17", "80.6k", "CHG_ILM", G), c("C16", "100n", "CHG_SS")]),
+        r("R17", "80.6k", "CHG_ILM", G), c("C88", "1u", "5V_MAIN"), c("C89", "1u", "CHG_IN"), c("C16", "100n", "CHG_SS")]),
     ("LIPO CHARGER 0.4A\nOUT is unused", [
         ("U4", "rydex:BQ24075RGTR", "BQ24075RGTR", None, "C15464",
          {"1": "BAT_NTC", "2": "VBAT", "3": "VBAT", "4": G, "5": "CHG_IN", "6": G, "7": NC, "8": G, "9": "CHG_LED",

@@ -87,6 +87,8 @@ LiPo ► XC6206 3.0V ► MAX-M10S V_BCKP (always on)
 * **Runtime estimate:** the 120 s grace period plus a 20 s shutdown uses about 0.2 Wh of 7.4 Wh.
 * **3.3V buck:** now `TLV62569DBVR` (`45.3k / 10k`), always fed from 5V, so a low LiPo no longer matters. It replaces `MP2162`, whose datasheet could not be obtained to check its pins.
 
+* **Added at board placement:** 1 µF each at the boost input of `TPS2121` #1 (`C87`) and at the bike input and output of #2 (`C88`, `C89`), because the nearest capacitors were 14–22 mm away.
+
 ### 4.2 Surge protection
 * `SMBJ24A` clamps at 38.9V, above the 38V limit of the `LMR33630`. `SMCJ18CA` clamps at 29.2V (51.4A pulse), leaving 8.8V of margin. TVS figures are from the JLCPCB listings; check the chosen maker's datasheet at capture.
 * **Limit of this protection:** it handles short spikes. It is not sized for a full load dump, such as the bike's battery coming loose at high revs. A long overvoltage should blow the fuse.
