@@ -33,7 +33,7 @@ def supply(n, net, first_cap, small_caps):
 
 BLOCKS = [
     ("HDMI TO RGB CONVERTER\nJP1: clock edge. JP2: output strength, low is quieter for GPS", [
-        ("U18", "rydex:TFP401APZPR", "TFP401APZPR", None, "C962083",
+        ("U18", "rydex:TFP401APZPR", "TFP401AIPZPRQ1", None, "C32710523",
          {**pins((49, 50, 51, 52, 53, 54, 55, 56, *range(59, 67), *range(69, 76), 77, 40, 41, 42, 96), NC),
           **pins((5, 39, 68, 19, 28, 45, 58, 76, 79, 83, 87, 89, 92, 98, 101), G),
           **pins((6, 38, 67), DVDD), **pins((18, 29, 43, 57, 78), OVDD), **pins((82, 84, 88, 95), AVDD), "97": PVDD,

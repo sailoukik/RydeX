@@ -144,3 +144,12 @@
 * **Series resistors** on the Radxa signals limit current into whichever board is switched off.
 * **Heat options found:** two other 5-inch panels with the same size and pin order, rated to 70 °C and 80 °C, and an automotive version of the HDMI converter rated to 85 °C. See `hardware/schematic-notes.md`. Not decided.
 * **Not done yet:** footprint sizes against datasheets, circuit simulation, board layout, any real hardware.
+
+---
+
+### 2027-01-01 — Screen Decision and Footprint Check
+* **Screen:** the current DWIN panel stays, with a shade fitted. Its 60 °C limit still needs a real test in the sun.
+* **Parts changed:** automotive HDMI converter (85 °C) and a 60V backlight diode, which also survives an unplugged screen better.
+* **Footprints:** all custom ones compared with maker drawings or KiCad's own; no wrong pin numbering found. The USB-C locating holes were set to plated, now fixed. Details in `hardware/rydex-carrier/docs/footprint-check.md`.
+* **Open before layout:** which end of the screen cable is pin 1.
+* **Checked again after the changes:** 762 of 762 connections, no KiCad errors or warnings.

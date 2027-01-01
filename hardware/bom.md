@@ -5,7 +5,7 @@
 | Category | Component / MPN | Package / Form | Purpose | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | **Main SBC [LOCKED]** | **Radxa Zero 3W (2 GB or 4 GB RAM)** | `65×30 mm` SBC (40-pin + Micro-HDMI + CSI) | Offline Linux maps (`Organic Maps`/`Navit`), 1080p dashcam, helmet BT audio | In stock in India (~₹3,700–₹5,060 on Hubtronics/Evelta) |
-| **HDMI→RGB [LOCKED]** | **TI `TFP401APZP`** | HTQFP-100 (PowerPAD) | Converts Radxa HDMI (`800×480@60`) to 24-bit RGB | Must solder bottom thermal pad to GND via array |
+| **HDMI→RGB [LOCKED]** | **TI `TFP401AIPZPRQ1`** (`C32710523`, automotive, −40–85 °C; about $13 against $6 for `TFP401APZPR`, which also fits) | HTQFP-100 (PowerPAD) | Converts Radxa HDMI (`800×480@60`) to 24-bit RGB | Must solder bottom thermal pad to GND via array |
 | **Supervisor MCU [LOCKED]** | **Espressif `ESP32-C3-MINI-1-N4`** | SMD Module | 12V ignition FSM, safe Linux shutdown, backlight PWM, thumb pod, park-sentry | 4 MB flash, tiny footprint, native USB-serial |
 | **Display [LOCKED]** | **DWIN `LI80480C050HA9098`** (`PRT-ULB-015`, Non-Touch) | 40-pin 0.5 mm FPC | 5.0" `800×480` **900-nit** IPS TFT (`ST7262`) | **~₹2,000 incl. GST** (Partsly/Hubtronics/IndiaMART); Backlight `12V @ 100mA` |
 | **Backlight Boost** | **TI `TPS61165`** | WSON-6 / SOT-23-6 | Constant-current LED boost (`5V → 12V @ 100 mA`) | $R_{SET} = 2.0\,\Omega$, `20 kHz` PWM from `ESP32-C3` |

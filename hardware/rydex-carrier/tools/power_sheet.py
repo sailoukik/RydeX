@@ -97,7 +97,7 @@ BLOCKS = [
         ("U10", "rydex:TPS61165DBVR", "TPS61165DBVR", None, "C58756",
          {"1": "5V_SYS", "2": "BL_PWM", "3": "BL_SW", "4": G, "5": "BL_COMP", "6": "LED_K"}),
     ], [two("L4", "Device:L", "10u 1.6A", "Inductor_SMD:L_Changjiang_FXL0420", "C177242", "5V_SYS", "BL_SW"),
-        two("D5", "Device:D_Schottky", "B5819W", "Diode_SMD:D_SOD-123", "C2943878", "LED_A", "BL_SW"),
+        two("D5", "Device:D_Schottky", "RB160M-60", "Diode_SMD:D_SOD-123", "C77343", "LED_A", "BL_SW"),
         r("R30", "2.0 1%", "LED_K", G, "Resistor_SMD:R_0603_1608Metric"), r("R31", "10k", "BL_PWM", G),
         c("C38", "220n", "BL_COMP"), c("C39", "4.7u 10V", "5V_SYS", fp="C6"), c("C40", "1u 50V", "LED_A", fp="C8")]),
     ("VOLTAGE SENSING", [], [

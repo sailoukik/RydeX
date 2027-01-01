@@ -23,15 +23,10 @@
 3. **24-bit FPC Pinout (`DWIN LI80480C050HA9098`):**
    * `TFP401APZP` outputs full 24-bit `RGB888`, matching the panel's `R0–R7`, `G0–G7`, `B0–B7` pins 1:1 (leave touch pins `37–40` unconnected).
    * All 40 pins and the backlight rating (12V, 100 mA) match the DWIN datasheet. Still check the physical panel, including which way its cable faces, before ordering PCBs.
-   * **Heat limits:** the panel is rated for 10–60 °C in use and `TFP401A` for 0–70 °C ambient. Direct sun on a parked or slow-moving bike could exceed 60 °C at the panel, so this needs an enclosure decision and a real test. Options, **not decided**, all with the same 120.7×75.8 mm outline and 40-pin order:
-
-     | Panel | Rated use | Picture | Changes needed |
-     | :--- | :--- | :--- | :--- |
-     | DWIN `LI80480C050HA9098` (current) | 10–60 °C | 900 nits, IPS | None |
-     | DWIN `LN80480T050IA9098` | −20–70 °C | 900 nits, TN: only 50° viewing angle from above | None found: same pins, timing and 12V 100 mA backlight |
-     | Display Visions `EA TFT050-84AINN` | −30–80 °C | 1000 nits, IPS | Backlight is 30V 40 mA: `R30` becomes about `5 Ω`, and `D5` (40V) needs a higher-voltage part |
-
-     For the converter, TI's automotive `TFP401A-Q1` (`TFP401AIPZPRQ1`) is rated −40–85 °C.
+   * **Cable direction [OPEN]:** the DWIN drawing does not show legibly which end is pin 1. `J8` has contacts on both faces, so a cable inserted upside down still connects, but in reverse order, which puts backlight voltage on the wrong pins. Confirm pin 1 on the real panel before fixing the position of `J8`.
+   * **Heat [DECIDED 2027-01-01]:** the panel stays, with a shade fitted. It is rated 10–60 °C in use, so measure its temperature in direct sun. The HDMI converter is the automotive version (85 °C). Fallback panels with the same outline and pin order:
+     * DWIN `LN80480T050IA9098`: −20–70 °C, 900 nits, but TN with only a 50° viewing angle from above. No board changes found.
+     * Display Visions `EA TFT050-84AINN`: −30–80 °C, 1000 nits, IPS. Backlight is 30V 40 mA: change `R30` to about `5 Ω`. `D5` is already a 60V part.
 4. **ESP32-C3 RF Keepout & GNSS Isolation:**
    * Keep all 4 copper layers clear beneath the `ESP32-C3-MINI-1` PCB antenna edge.
    * Mount the GNSS ceramic patch antenna on the top roof of the ASA enclosure/sun hood via `u.FL` coax away from `LMR33630`, `TPS61165`, and `TFP401A`.

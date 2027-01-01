@@ -31,9 +31,11 @@ Strapping pins (`IO2`, `IO8`, `IO9`) are intentionally kept pulled HIGH at boot 
 
 ---
 
-## 2. `TFP401APZPR` (U18 — `C962083`) ↔ `DWIN LI80480C050HA9098` (40-pin FPC)
+## 2. `TFP401AIPZPRQ1` (U18 — `C32710523`) ↔ `DWIN LI80480C050HA9098` (40-pin FPC)
 
 Configured for **1-pixel/clock (`PIXS` = LOW)**, **24-bit RGB888**, **falling/rising `ODCK` (`OCK_INV`)** per `ST7262` timing.
+
+The fitted part is the automotive version, rated −40–85 °C. Its pins and package match `TFP401APZPR` (`C962083`, 0–70 °C), whose symbol and name are used in the drawings.
 
 ### Configuration Straps on `TFP401APZPR`
 
