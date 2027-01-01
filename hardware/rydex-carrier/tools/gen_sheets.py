@@ -13,6 +13,7 @@ from pathlib import Path
 
 import display_sheet
 import power_sheet
+import radxa_sheet
 import supervisor_sheet
 
 HERE = Path(__file__).resolve().parent.parent
@@ -36,6 +37,9 @@ SHEETS = [
     dict(key="display", name="Display", paper="A1", w=190.5, h=203.2, cols=4, chip_y=90, small_y=172, bare_y=45,
          slots=10, row=43.18, note="Pin map: hardware/rydex-carrier/docs/pinmap.md",
          blocks=display_sheet.BLOCKS, flags=display_sheet.FLAGS),
+    dict(key="radxa", name="Radxa and GPS", paper="A2", w=182.88, h=160.02, cols=3, chip_y=52, small_y=104,
+         bare_y=45, slots=9, row=35.56, note="Pin map: hardware/rydex-carrier/docs/pinmap.md",
+         blocks=radxa_sheet.BLOCKS, flags=[]),
 ]
 
 
@@ -138,7 +142,7 @@ class Sheet:
         tx, ty = x + tag[0], y + tag[1]
         hide = ref.startswith("#")
         self.out.append(
-            f'(symbol (lib_id "{lib_id}") (at {x:g} {y:g} 0) (unit 1) (exclude_from_sim no) (in_bom {"no" if ref.startswith("JP") else "yes"}) (on_board yes) '
+            f'(symbol (lib_id "{lib_id}") (at {x:g} {y:g} 0) (unit 1) (exclude_from_sim no) (in_bom {"no" if ref.startswith(("JP", "TP", "H")) else "yes"}) (on_board yes) '
             f'(dnp no) (uuid "{uid(self.key, "s", ref)}") {prop("Reference", ref, tx, ty, hide, just)} '
             f'{prop("Value", val, tx, ty + 2.54, hide, just)} {prop("Footprint", fp or own_fp, x, y, True)} '
             f'{prop("LCSC", lcsc, x, y, True)} (instances (project "{PROJECT}" (path "/{ROOT}/{self.path}" '
@@ -220,6 +224,8 @@ def root():
 
 
 if __name__ == "__main__":
+    refs = [p[0] for p in parts()]
+    assert len(refs) == len(set(refs)), {ref for ref in refs if refs.count(ref) > 1}
     symbols = Symbols(sys.argv[1])
     for spec in SHEETS:
         (OUT / f"{spec['key']}.kicad_sch").write_text(build(symbols, spec))

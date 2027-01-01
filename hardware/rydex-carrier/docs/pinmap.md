@@ -117,14 +117,18 @@ Checked against the Radxa Zero 3W product brief. All GPIO is 3.3V.
 | :---: | :--- | :--- | :--- |
 | **2, 4** | `+5.0V` | `5V_RADXA` | `TPS22965` output |
 | **8 / 10** | `UART2_TX_M0` / `UART2_RX_M0` | `DBG_TX` / `DBG_RX` | Debug pads only (Linux console, 1500000 baud) |
-| **16** | `UART4_RX_M1` | `GNSS_TXD` | `MAX-M10S` pin 2 (`TXD`) |
-| **18** | `UART4_TX_M1` | `GNSS_RXD` | `MAX-M10S` pin 3 (`RXD`) |
-| **29** | `GPIO3_B3` | `SHUTDOWN_REQ` | `ESP32-C3` `IO6` |
-| **31** | `GPIO3_B4` | `SYS_ALIVE` | `ESP32-C3` `IO7` |
-| **32** | `UART5_TX_M1` | `SUP_UART_RX` | `ESP32-C3` `RXD0` |
-| **33** | `UART5_RX_M1` | `SUP_UART_TX` | `ESP32-C3` `TXD0` |
+| **16** | `UART4_RX_M1` | `RADXA_RX4` | `MAX-M10S` pin 2 (`GNSS_TXD`), via `1k` |
+| **18** | `UART4_TX_M1` | `RADXA_TX4` | `MAX-M10S` pin 3 (`GNSS_RXD`), via `1k` |
+| **29** | `GPIO3_B3` | `RADXA_SHDN` | `ESP32-C3` `IO6` (`SHUTDOWN_REQ`), via `1k` |
+| **31** | `GPIO3_B4` | `RADXA_ALIVE` | `ESP32-C3` `IO7` (`SYS_ALIVE`), via `1k` |
+| **32** | `UART5_TX_M1` | `RADXA_TX5` | `ESP32-C3` `RXD0` (`SUP_UART_RX`), via `1k` |
+| **33** | `UART5_RX_M1` | `SUP_UART_TX` | `ESP32-C3` `TXD0`, via `1k` (`R41`) |
+| **6, 9, 14, 20, 25, 30, 34, 39** | `GND` | `GND` | Ground |
 
 * Enable the `rk3568-uart4-m1` and `rk3568-uart5-m1` overlays from `radxa-overlays`.
 * `MAX-M10S`: `VCC` and `V_IO` from `3V3_SW`, `VIO_SEL` open, `V_BCKP` from the 3.0V LDO. Leave `TIMEPULSE` open: it shares a line with `SAFEBOOT_N`, which must not be held low at start.
 * `TFP401A` and panel `VDD` use `3V3_SW`, not the always-on `+3V3`.
 * The supervisor must release `SUP_UART_TX` while the Radxa is off.
+* **Mounting:** the Radxa sits face up above the board with its header pins pointing down into `J9`.
+* **Do not power the Radxa from its own USB-C while it is plugged in here.** Its USB-C and header 5V may be joined, so that could feed back into `5V_RADXA` and the supervisor could not switch it off.
+* **GPS antenna (`J10`, `u.FL`):** use an active 2.7–3.3V antenna, about 10 mA. `MAX-M10S` powers it through `R70` (`33 Ω`, 0.5 W) and `L5` (`27 nH`, at least 300 mA). `R70` holds a shorted cable near 100 mA; the pin allows 250 mA at most. For a passive antenna, remove `R70`.

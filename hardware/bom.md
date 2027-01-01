@@ -22,7 +22,7 @@
 | **GNSS Backup LDO** | **`XC6206P302MR`** (`C5148691`) | SOT-23 | 3.0V always-on for `V_BCKP` | Faster GPS fix at key-on |
 | **3.3V Buck** | **TI `TLV62569DBVR`** (`C141836`) | SOT-23-5 | `3.3V @ 2A` rail | Replaces `MP2162`, whose datasheet could not be obtained to check its pins; also far better stocked |
 | **Backup Battery** | **1S 3.7V 2000 mAh LiPo** (w/ NTC + PCM) | Pouch w/ JST-XH (3A) | Powers safe Linux shutdown + short stops | Pack and PCM ≥4A continuous; hot-charge rated; away from buck inductors |
-| **GNSS** | **u-blox `MAX-M10S`** + top ceramic patch | Module / SMD + `u.FL` | Multi-constellation 5–10 Hz GPS/Galileo/BeiDou | Top patch on sun-hood roof away from HDMI EMI |
+| **GNSS** | **u-blox `MAX-M10S`** (`C4153167`) + **active** 3.3V ceramic patch antenna (part not chosen, e.g. INPAQ `B3G02G-S3-XX-A` from u-blox's list) | Module / SMD + `u.FL` | Multi-constellation 5–10 Hz GPS/Galileo/BeiDou | Top patch on sun-hood roof away from HDMI EMI |
 | **Sensors** | `BMI270` (IMU), `MMC5603NJ` (Mag), `BME280` (Baro), `VEML7700` (Lux) | SMD (I2C) | Lean/crash detect, stationary heading, elevation, auto-dimming | Shared 400 kHz I2C bus |
 | **Dashcam (Optional)** | **22-pin FPC CSI Camera** (e.g., IMX219 / OV5647) | Module | 1080p loop dashcam + crash-lock clips | Plugs directly into Radxa Zero 3W CSI port |
 | **Storage & I/O** | MicroSD (Radxa OS + India maps), Sealed 5V piezo buzzer (part not chosen), 5-pin thumb-pod connector | SMD + JST-GH (`C189896` pod, `C189893` buzzer) | Offline India vector maps + dashcam video + alerts | All wire harnesses must use locking connectors |

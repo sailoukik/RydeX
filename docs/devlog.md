@@ -134,3 +134,13 @@
 * **Unknown clock edge:** the panel datasheet does not give it, so a solder jumper allows either.
 * **Heat risk found:** the panel is rated for only 10–60 °C in use. Not solved yet.
 * **Not done yet:** screen ID data, backlight timing in firmware, footprint sizes, any real hardware.
+
+---
+
+### 2027-01-01 — Radxa and GPS Schematic
+* **Fourth and last sheet:** Radxa Zero 3W socket, `MAX-M10S` GPS, antenna connector, Linux console pads and Radxa standoffs.
+* **Checked:** all 762 connections across four sheets match the design lists. KiCad's electrical check has no errors or warnings. Header pins match Radxa's published table, and every part's pins match its footprint pads.
+* **Active GPS antenna:** it sits on a cable away from the board, so it is powered over that cable. A resistor limits the current if the cable shorts.
+* **Series resistors** on the Radxa signals limit current into whichever board is switched off.
+* **Heat options found:** two other 5-inch panels with the same size and pin order, rated to 70 °C and 80 °C, and an automotive version of the HDMI converter rated to 85 °C. See `hardware/schematic-notes.md`. Not decided.
+* **Not done yet:** footprint sizes against datasheets, circuit simulation, board layout, any real hardware.
