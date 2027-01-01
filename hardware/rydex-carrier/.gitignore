@@ -41,3 +41,6 @@ venv/
 
 # IDEs
 .vscode/
+
+# Order files for the factory
+!factory/*.csv

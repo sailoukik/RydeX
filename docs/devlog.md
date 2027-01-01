@@ -179,3 +179,11 @@
 * **New checks found what KiCad does not:** up to 3.5 A going through a single small hole, and 99 holes inside small solder pads. All fixed.
 * **Freerouting's `via_in_pad=false` setting did not work** (146 holes in pads instead of 99). Closing each pad in its input file did.
 * Not checked: heat, radio performance, real hardware.
+
+---
+
+### 2027-01-01 — Factory Files and Parts List
+* **Order files for JLCPCB** in `hardware/rydex-carrier/factory/`: board files, parts list, placement and prices. Nothing ordered.
+* **About $290 for two assembled boards**, before bare boards, shipping and duty. Loading 86 kinds of part costs more than one board's parts, so fewer kinds would save money.
+* **Comparing footprints with JLCPCB's** showed 90° and 180° differences in seven kinds of part, now corrected in the placement file.
+* `docs/how-it-works.md` explains the electronics in plain language.

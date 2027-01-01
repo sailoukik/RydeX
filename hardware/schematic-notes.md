@@ -2,7 +2,7 @@
 
 ## 1. AI-Assisted Design Workflow
 * **Schematic Capture:** `atopile` (`0.2.69`) → compiles directly to `KiCad` (`kicad` / `kicad-cli`) with LCSC/JLCPCB footprints.
-* **Assembly Target:** **JLCPCB 4-Layer PCBA** (`JLC04161H-7628` impedance-controlled stackup, ENIG or Lead-Free HASL).
+* **Assembly Target:** **JLCPCB 4-Layer PCBA** (`JLC04161H-3313` impedance-controlled stackup, ENIG or Lead-Free HASL).
 * **Layer Stackup:**
   * **L1 (Top):** Components, `TFP401APZP`, `ESP32-C3`, 40-pin FPC, Power stage, Radxa 40-pin socket
   * **L2:** Solid unbroken **GND** plane (mandatory reference for HDMI differential pairs & RGB traces)
